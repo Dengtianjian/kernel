@@ -2,9 +2,8 @@
 
 namespace kernel\Modules\Storage;
 
-use kernel\Discuz\Foundation\DiscuzApp;
 use kernel\Foundation\HTTP\URL;
-use kernel\Foundation\Application\Applications;
+use kernel\Foundation\Platform\Platform;
 
 /**
  * 存储文件访问地址（延迟构建的 URL）
@@ -292,13 +291,9 @@ class StorageURL extends URL
       unset($queryParams['auth']);
     }
 
-    if (DiscuzApp::exists()) {
-      $this->pathName = "plugin.php";
-      $queryParams["id"] = Applications::current()->appId();
-      $queryParams["uri"] = $pathName;
-    } else {
-      $this->pathName = $pathName;
-    }
+    $route = Platform::url()->route($pathName);
+    $this->pathName = $route["pathName"];
+    $queryParams = array_merge($queryParams, $route["query"]);
 
     $this->queryParams = $queryParams;
 

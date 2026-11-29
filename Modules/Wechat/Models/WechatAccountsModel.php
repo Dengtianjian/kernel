@@ -2,7 +2,6 @@
 
 namespace kernel\Modules\Wechat\Models;
 
-use kernel\Discuz\Foundation\DiscuzApp;
 use kernel\Foundation\Database\RDB\Model;
 use kernel\Foundation\Database\RDB\Schema;
 
@@ -33,9 +32,6 @@ class WechatAccountsModel extends Model
     ];
 
     $this->tableName = "wechat_accounts";
-    if (DiscuzApp::exists()) {
-      $this->tableName = $this->discuzTableName($this->tableName);
-    }
 
     parent::__construct();
   }

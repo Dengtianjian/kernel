@@ -66,8 +66,5 @@ class LoginsModel extends Model
 
     $this->tableName = "logins";
     parent::__construct();
-
-    //* 归属在构造期已就位（容器压了装配上下文），这里直接算出 Discuz 表名
-    $this->tableName = $this->discuzTableName($this->tableName);
   }
 }

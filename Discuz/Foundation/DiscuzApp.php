@@ -2,6 +2,7 @@
 
 namespace kernel\Discuz\Foundation;
 
+use kernel\Discuz\Platform\PlatformBootstrap;
 use kernel\Foundation\App;
 use kernel\Foundation\Application\Applications;
 use kernel\Foundation\Data\Arr;
@@ -23,6 +24,9 @@ class DiscuzApp extends App
    */
   public function __construct($setup = null, $appId = null, $kernelId = "gstudio_kernel")
   {
+    //* 平台能力必须在应用构造前就位：App 构造期就会用到 Path 等平台能力
+    PlatformBootstrap::register();
+
     if (!defined("CHARSET")) {
       define("CHARSET", "utf-8");
     }
@@ -54,7 +58,7 @@ class DiscuzApp extends App
    * 「还没有 App」的早期阶段（自动加载、模型构造、URL 拼装）也要用它。
    *
    * 两类用途：
-   * - 表名：Discuz 下要带应用前缀，见 {@see \kernel\Foundation\Database\RDB\Model::discuzTableName()}；
+   * - 表名：Discuz 下要带应用前缀，见 {@see \kernel\Foundation\Database\RDB\Model::platformTableName()}；
    * - 中间件：{@see \kernel\Modules\Auth\Auth} 的构造函数据此在 Discuz 认证与通用认证之间选型。
    *
    * 只回答「当前是不是 Discuz」，不回答「Discuz 适配层是否装配完整」。

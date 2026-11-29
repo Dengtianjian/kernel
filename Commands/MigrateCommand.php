@@ -4,6 +4,7 @@ namespace kernel\Commands;
 
 use kernel\Discuz\Foundation\DiscuzApp;
 use kernel\Discuz\Foundation\DiscuzCliDatabase;
+use kernel\Discuz\Platform\PlatformBootstrap;
 use kernel\Foundation\Builtin\Deployment;
 use kernel\Foundation\Builtin\Migrator;
 use kernel\Foundation\Database\RDB\Drivers\Connections;
@@ -36,6 +37,11 @@ class MigrateCommand
   public function handle($console, $args, $options): int
   {
     $this->bootstrapDatabase();
+
+    //* CLI 下没有 DiscuzApp 负责绑定，常量就绪后在这里补上
+    if (DiscuzApp::exists()) {
+      PlatformBootstrap::register();
+    }
 
     $appId = trim((string) ($options["app"] ?? $console->appId()));
     if ($appId === "" || !preg_match("/^[A-Za-z][A-Za-z0-9_]*$/", $appId)) {

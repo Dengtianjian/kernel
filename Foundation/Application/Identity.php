@@ -2,15 +2,14 @@
 
 namespace kernel\Foundation\Application;
 
-use kernel\Discuz\Foundation\DiscuzApp;
+use kernel\Foundation\Platform\Platform;
 
 /**
  * 应用身份解析
  *
  * 把「对象 / 类名 / 命名空间字符串」解析成应用 ID（等于应用目录名）。
- * 本类只做解析、不持有状态：规则是取命名空间第一段；Discuz 平台下目录名统一带
- * `gstudio_` 前缀而命名空间不带，按 {@see DiscuzApp::exists()}（平台常量 `IN_DISCUZ`）判断后补前缀。
- * 判断只看平台常量、不依赖是否已建应用实例，早期自动加载阶段也能得到正确结果。
+ * 本类只做解析、不持有状态：规则是取命名空间第一段；目录名是否需要补前缀
+ * 由平台实现（{@see \kernel\Foundation\Platform\Contracts\NamingProvider}）决定
  *
  * @package kernel\Foundation\Application
  */
@@ -27,7 +26,7 @@ class Identity
    * 命名空间第一段即应用 ID（目录名）：
    * - `gstudio_download\Services\DownloadFileService` → `gstudio_download`
    * - `gstudio_super_app\Models\SuperAppFilesModel`  → `gstudio_super_app`
-   * - `kernel\Foundation\...`                        → `kernel`（由 Discuz 环境补前缀）
+   * - `kernel\Foundation\...`                        → `kernel`（由平台命名实现补前缀）
    *
    * 用途：子系统复用主系统的类时，kernel 内部需要按「某个类所属的应用」而非「当前应用」
    * 来决定表名前缀、签名密钥、URL 的 id 参数等。
@@ -46,12 +45,6 @@ class Identity
 
     $appId = explode("\\", $target)[0];
 
-    //* Discuz 下目录名带 gstudio_ 前缀；已带前缀（如 gstudio_download）时原样返回
-    $prefix = DiscuzApp::exists() ? "gstudio_" : "";
-    if ($prefix === "" || strpos($appId, $prefix) === 0) {
-      return $appId;
-    }
-
-    return $prefix . $appId;
+    return Platform::naming()->appDirectoryName($appId);
   }
 }

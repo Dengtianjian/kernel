@@ -2,8 +2,8 @@
 
 namespace kernel\Foundation\FileSystem;
 
-use kernel\Discuz\Foundation\DiscuzApp;
 use kernel\Foundation\Application\Applications;
+use kernel\Foundation\Platform\Platform;
 
 /**
  * 路径体系（纯路径计算，无副作用）
@@ -13,10 +13,10 @@ use kernel\Foundation\Application\Applications;
  *
  * 路径 getter：
  *   kernel        = 本类文件所在目录（内核目录，永远正确，无需任何外部输入）
- *   project       = Discuz 平台取 DISCUZ_ROOT（去尾斜杠），否则为 kernel 的上级目录
+ *   project       = 平台项目根目录，由 Platform 的 PathProvider 提供
  *   root          = kernel 同级目录下的 {appId}，不传取当前应用
- *   data          = Discuz 下为 {project}/data/plugindata/{appId}，否则 root/Data
- *   storage       = Discuz 下为 data/Storage，否则 root/Storage
+ *   data          = 应用数据目录，由 PathProvider 提供（Discuz 下为 data/plugindata/{appId}）
+ *   storage       = 应用存储目录，由 PathProvider 提供（Discuz 下为 data/Storage）
  *   kernelDir/dir = kernel/root 相对 project 的路径
  *
  * 依赖当前应用 ID 的 getter（root/data/storage/dir）在尚未登记任何 App
@@ -29,18 +29,14 @@ class Path
   /**
    * 根目录（绝对路径）
    *
-   * Discuz 下即 `DISCUZ_ROOT`（去尾斜杠）；否则为内核目录的上级目录。
-   * 环境判断复用 {@see DiscuzApp::exists()}，与内核其余模块保持一致。
+   * 具体取值交给平台实现（{@see \kernel\Foundation\Platform\Contracts\PathProvider}）：
+   * Discuz 取 `DISCUZ_ROOT`（去尾斜杠），独立部署为内核目录的上级目录。
    *
    * @return string|null
    */
   public static function project()
   {
-    if (DiscuzApp::exists()) {
-      return rtrim(\DISCUZ_ROOT, "/\\");
-    }
-    $kernel = self::kernel();
-    return $kernel === null ? null : dirname($kernel);
+    return Platform::path()->project();
   }
 
   /**
@@ -107,12 +103,7 @@ class Path
       return null;
     }
 
-    if (DiscuzApp::exists()) {
-      return self::join(self::project(), "data", "plugindata", $appId);
-    }
-
-    $appRoot = self::root($appId);
-    return $appRoot === null ? null : self::join($appRoot, "Data");
+    return Platform::path()->dataRoot($appId);
   }
 
   /**
@@ -126,14 +117,12 @@ class Path
    */
   public static function storage()
   {
-    if (DiscuzApp::exists()) {
-      $data = self::data();
-
-      return $data === null ? null : self::join($data, "Storage");
+    $appId = Applications::currentId();
+    if ($appId === null || $appId === "") {
+      return null;
     }
 
-    $appRoot = self::root();
-    return $appRoot === null ? null : self::join($appRoot, "Storage");
+    return Platform::path()->storageRoot($appId);
   }
 
   /**
