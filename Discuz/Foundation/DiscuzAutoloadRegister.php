@@ -2,49 +2,13 @@
 
 use kernel\Foundation\Application\Applications;
 
-// function loader($className, $SkipClassName = [], $SDKClassName = [])
-// {
-//   $className = str_replace("\\", "/", $className);
-//   if (strpos($className, "kernel") !== false && strpos($className, "gstudio_kernel") === false) {
-//     $className = str_replace("kernel", "gstudio_kernel", $className);
-//   }
+$kernelDirectory = basename(dirname(__DIR__, 2));
 
-//   $SDKLoaded = false;
-
-//   foreach ($SDKClassName as $item) {
-//     $item = str_replace("\\", "/", $item);
-//     if (strpos($className, $item) !== false) {
-//       $className = \kernel\Foundation\Application\Applications::currentId() . "/SDK/{$className}";
-//       $SDKLoaded = true;
-//     }
-//   }
-//   if (!$SDKLoaded) {
-//     foreach ($SkipClassName as $item) {
-//       $item = str_replace("\\", "/", $item);
-//       if (strpos($className, $item) !== false) {
-//         return;
-//       }
-//     }
-//   }
-
-//   $filePath = DISCUZ_PLUGIN("$className.php");
-//   if (\file_exists($filePath)) {
-//     include_once($filePath);
-//   } else {
-//     if (strpos($filePath, "gstudio") !== false && \kernel\Foundation\App::mode() === "development") {
-//       debug([
-//         $className,
-//         $filePath
-//       ]);
-//     }
-//   }
-// }
-
-return function ($SkipClassName = [], $SDKClassName = []) {
-  spl_autoload_register(function ($className) use ($SkipClassName, $SDKClassName) {
+return function ($SkipClassName = [], $SDKClassName = []) use ($kernelDirectory) {
+  spl_autoload_register(function ($className) use ($SkipClassName, $SDKClassName, $kernelDirectory) {
     $className = str_replace("\\", "/", $className);
-    if (strpos($className, "kernel") !== false && strpos($className, "gstudio_kernel") === false) {
-      $className = str_replace("kernel", "gstudio_kernel", $className);
+    if (strpos($className, "kernel") !== false && strpos($className, $kernelDirectory) === false) {
+      $className = str_replace("kernel", $kernelDirectory, $className);
     }
 
     $SDKLoaded = false;

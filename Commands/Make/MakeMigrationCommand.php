@@ -1,6 +1,6 @@
 <?php
 
-namespace kernel\Commands;
+namespace kernel\Commands\Make;
 
 use kernel\Foundation\FileSystem\Path;
 use kernel\Foundation\Runtime\Runtime;
@@ -13,7 +13,7 @@ use kernel\Foundation\Runtime\Runtime;
  * 用法：
  *   php kernel/console make:migration create_users
  *   php kernel/console make:migration add_avatar --version=1.3.3
- *   php kernel/console make:migration seed_roles --app=gstudio_super_app
+ *   php kernel/console make:migration seed_roles --app=myapp
  *   php kernel/console make:migration create_users --force
  *
  * 文件写入 `{应用根目录}/Deployment/Migrations/{时间戳}_{名称}.php`，

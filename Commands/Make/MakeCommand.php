@@ -1,6 +1,6 @@
 <?php
 
-namespace kernel\Commands;
+namespace kernel\Commands\Make;
 
 /**
  * 生成类命令的抽象基类

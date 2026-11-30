@@ -15,8 +15,8 @@ namespace kernel\Foundation\Crontab;
  *   use kernel\Foundation\Crontab\Crons as CronsManager;
  *   use kernel\Facades\Crons;
  *   $crons = new CronsManager();
- *   $crons->registerClass(\isdtj\Crons\ClearAuthTokensCron::class);
- *   Crons::registerClass(\isdtj\Crons\ClearAuthTokensCron::class); // 经门面登记
+ *   $crons->registerClass(\MyApp\Crons\ClearAuthTokensCron::class);
+ *   Crons::registerClass(\MyApp\Crons\ClearAuthTokensCron::class); // 经门面登记
  *   Crons::runDue();
  * （Crons 管理器本身不含静态单例，实例持有由 kernel\Facades\Crons 负责。）
  */

@@ -46,9 +46,9 @@ class Applications
    * 这样 Bootstrap 及其构造链上新建的对象（它们没被注入 app）调用 `app()` 时，
    * 拿到的是**正在装配的应用**，而不是「第一个登记成当前的应用」。
    *
-   * 子系统（如 download）尤其需要：它的 Bootstrap 一旦回落到当前应用（super_app），
-   * `import()` 就会把绑定写进 super_app 的容器，把 super_app 自己的服务改成
-   * 「去 super_app 取」——解析时自引用，无限递归。
+   * 子系统（如子应用）尤其需要：它的 Bootstrap 一旦回落到当前应用（主应用），
+   * `import()` 就会把绑定写进 主应用的容器，把 主应用自己的服务改成
+   * 「去 主应用取」——解析时自引用，无限递归。
    *
    * 用栈而不是单值，是因为装配里可能再触发别的应用的懒装配。
    *
@@ -104,8 +104,8 @@ class Applications
    * 返回结构：
    * ```php
    * [
-   *   "gstudio_download" => [
-   *     "imports"   => ["kernel\Modules\Setting\Setting" => "gstudio_super_app"],
+   *   "appA" => [
+   *     "imports"   => ["kernel\Modules\Setting\Setting" => "appB"],
    *     "exposed"   => [],
    *     "providers" => ["kernel\Modules\Setting\Setting", ...],
    *   ],
@@ -142,7 +142,7 @@ class Applications
   /**
    * 是否已登记指定应用
    *
-   * @param string $id 应用ID（Discuz 下可省略 `gstudio_` 前缀）
+   * @param string $id 应用ID（Discuz 下可省略插件目录前缀）
    * @return boolean
    */
   public static function has($id): bool
@@ -153,7 +153,7 @@ class Applications
   /**
    * 按应用ID获取实例
    *
-   * @param string $id 应用ID（Discuz 下可省略 `gstudio_` 前缀）
+   * @param string $id 应用ID（Discuz 下可省略插件目录前缀）
    * @return Application|null 未登记时返回 null
    */
   public static function get($id): ?Application

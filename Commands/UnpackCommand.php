@@ -9,10 +9,10 @@ use kernel\Foundation\FileSystem\Zip;
  * 解包命令（基础插件内置）：将应用与内核的 zip 解压回对应目录
  *
  * 用法：
- *   php isdtj/console unpack                    # 应用名取 $console->appId()，内核名取 $console->kernelId()
- *   php kernel/console unpack isdtj             # 从内核控制台运行：位置参数指定应用名
- *   php kernel/console unpack isdtj kernel      # 同时指定应用名与内核名
- *   php kernel/console unpack --app=isdtj --kernel=kernel
+ *   php app/console unpack                    # 应用名取 $console->appId()，内核名取 $console->kernelId()
+ *   php kernel/console unpack app             # 从内核控制台运行：位置参数指定应用名
+ *   php kernel/console unpack app kernel      # 同时指定应用名与内核名
+ *   php kernel/console unpack --app=app --kernel=kernel
  *
  * - 应用名默认取 `$console->appId()`，内核名默认取 `$console->kernelId()`（默认 "kernel"）
  * - 两者均可由位置参数（[app] [kernel]）或选项（--app / --kernel）覆盖
@@ -52,7 +52,7 @@ class UnpackCommand
       return 1;
     }
     if ($appName === $kernelName) {
-      $console->error("Application and kernel resolve to the same name \"{$appName}\"; pass the application name explicitly (e.g. unpack isdtj).");
+      $console->error("Application and kernel resolve to the same name \"{$appName}\"; pass the application name explicitly (e.g. unpack app).");
       return 1;
     }
 

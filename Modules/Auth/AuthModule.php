@@ -9,7 +9,7 @@ use kernel\Foundation\Runtime\Runtime;
  * 认证服务
  *
  * 两件事合一：
- * - **凭证操作**（生成、落库、吊销、清理）——可跨应用取用，download 校验 super_app 签发的 token 靠的就是它；
+ * - **凭证操作**（生成、落库、吊销、清理）——可跨应用取用，子应用校验主应用签发的 token 靠的就是它；
  * - **本进程的登录态**（token / 过期时间 / 用户 / 是否已登录）——认证中间件写入，业务层只读。
  *
  * 登录态读写方法刻意分开：写方法只给中间件 / 登录接口用（标 `@internal`），
@@ -70,8 +70,8 @@ class AuthModule extends AbilityBaseObject
   /**
    * 本应用的表访问入口
    *
-   * 绑定到本服务所属应用：download 校验 super_app 签发的 token 时，
-   * 查的是 super_app 的 logins 表，而不是它自己（不存在的）那张。
+   * 绑定到本服务所属应用：子应用校验主应用签发的 token 时，
+   * 查的是 主应用的 logins 表，而不是它自己（不存在的）那张。
    *
    * @return LoginsModel
    */

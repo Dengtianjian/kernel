@@ -2,6 +2,8 @@
 
 namespace kernel\Commands;
 
+use kernel\Commands\Support\DiscuzReleaseBuilder;
+use kernel\Foundation\FileSystem\FileSystem;
 use kernel\Foundation\FileSystem\Path;
 use kernel\Foundation\FileSystem\Zip;
 
@@ -9,17 +11,18 @@ use kernel\Foundation\FileSystem\Zip;
  * 打包命令（基础插件内置）：将业务应用与内核目录分别打包为 zip
  *
  * 用法：
- *   php isdtj/console package                    # 应用名取 $console->appId()，内核名取 $console->kernelId()
- *   php kernel/console package isdtj             # 从内核控制台运行：位置参数指定应用名
- *   php kernel/console package isdtj kernel      # 同时指定应用名与内核名
- *   php kernel/console package --app=isdtj --kernel=kernel
+ *   php app/console package                    # 应用名取 $console->appId()，内核名取 $console->kernelId()
+ *   php kernel/console package app             # 从内核控制台运行：位置参数指定应用名
+ *   php kernel/console package app kernel      # 同时指定应用名与内核名
+ *   php kernel/console package --app=app --kernel=kernel
  *
- * - 应用名默认取 `$console->appId()`（业务应用目录名，如 isdtj）
+ * - 应用名默认取 `$console->appId()`（业务应用目录名，如 app）
  * - 内核名默认取 `$console->kernelId()`（内核目录名，默认 "kernel"）
  * - 两者均可由位置参数（[app] [kernel]）或选项（--app / --kernel）覆盖
  * - `--profile`：打包形态（默认 `x5`）。`x5` = Discuz! X5.0 插件版（manifest version
  *   自动声明为 X5.0）；`framework` = 纯框架版（剔除 Discuz/ 与 X5 品类适配目录 oss/、pay/
- *   及两份插件 manifest，version 独立管理）
+ *   及两份插件 manifest，version 独立管理）；`discuz` = Discuz 裁剪版，只打包 kernel，
+ *   并按内置排除清单排除文件
  * - 输出到项目根：{app}.zip / {kernel}.zip；打包前删除旧 zip
  * - 按内置忽略名单排除 .git、vendor、Data、Storage、Secrets 等
  */
@@ -35,12 +38,18 @@ class PackageCommand
    *
    * - x5：Discuz! X5.0 插件版（默认）——全量内容，manifest version 声明为 X5.0
    * - framework：纯框架版——剔除 Discuz/、X5 品类适配目录（oss/、pay/）与插件 manifest
+   * - discuz：Discuz 裁剪版——只打 kernel，按内置排除清单复制后压缩
    *
-   * @var array<string,array{ignore:string[],manifests:array<string,string>}>
+   * @var array<string,array{ignore:string[],manifests:array<string,string>,kernelOnly?:bool}>
    */
   const PROFILES = [
     "x5" => [
-      "ignore" => [],
+      "ignore" => [
+        "Commands",
+        "Console",
+        "console",
+        "composer.json"
+      ],
       "manifests" => [
         "discuz_plugin_gstudio_kernel.json" => "X5.0"
       ]
@@ -53,6 +62,41 @@ class PackageCommand
         "discuz_plugin_gstudio_kernel.json"
       ],
       "manifests" => []
+    ],
+    "discuz" => [
+      "ignore" => [
+        "/vendor/",
+        "/Storage/",
+        "/Data/",
+
+        "/Commands/",
+        "/Foundation/Console/",
+        "/Setup/Console/",
+        "/console",
+        "/index.php",
+        "/Routes/index.php",
+        "/Controllers/Main/IndexController.php",
+
+        "/Modules/Aliyun/",
+        "/Discuz/Foundation/DiscuzOssAdapterTrait.php",
+
+        "/Foundation/Database/MongoDB/",
+        "/Foundation/Database/RDB/Drivers/PDO/",
+
+        "/Assets/",
+        "/Configs/Config.example.php",
+        "/Configs/Config.local.php",
+        "/.github/",
+        "/README.md",
+        "/composer.json",
+        "/composer.lock",
+        "/docs/",
+        "/composer.json"
+      ],
+      "manifests" => [
+        "discuz_plugin_gstudio_kernel.json" => "X5.0"
+      ],
+      "kernelOnly" => true
     ]
   ];
 
@@ -92,6 +136,23 @@ class PackageCommand
       return 1;
     }
 
+    //* 打包形态：--profile=x5（默认）/ framework / discuz
+    $profile = strtolower((string) ($options["profile"] ?? "x5"));
+    if (!isset(self::PROFILES[$profile])) {
+      $console->error("Unknown profile \"{$profile}\". Available: " . implode(", ", array_keys(self::PROFILES)));
+      return 1;
+    }
+
+    //* Discuz 裁剪版只打包 kernel，按内置排除清单复制后压缩
+    if ($profile === "discuz") {
+      $kernelName = basename(trim((string) ($options["kernel"] ?? $args[1] ?? $args[0] ?? basename(Path::kernel()))));
+      if ($kernelName === "" || $kernelName === ".") {
+        $kernelName = basename(Path::kernel());
+      }
+
+      return $this->packageDiscuz($console, $project, $kernelName);
+    }
+
     //* 应用名：位置参数 > --app 选项 > $console->appId()
     $appName = trim((string) ($args[0] ?? $options["app"] ?? $console->appId()));
     //* 内核名：位置参数 > --kernel 选项 > $console->kernelId()（默认 kernel）
@@ -102,16 +163,10 @@ class PackageCommand
       return 1;
     }
     if ($appName === $kernelName) {
-      $console->error("Application and kernel resolve to the same name \"{$appName}\"; pass the application name explicitly (e.g. package isdtj).");
+      $console->error("Application and kernel resolve to the same name \"{$appName}\"; pass the application name explicitly (e.g. package app).");
       return 1;
     }
 
-    //* 打包形态：--profile=x5（默认）/ framework
-    $profile = strtolower((string) ($options["profile"] ?? "x5"));
-    if (!isset(self::PROFILES[$profile])) {
-      $console->error("Unknown profile \"{$profile}\". Available: " . implode(", ", array_keys(self::PROFILES)));
-      return 1;
-    }
     $profileIgnore = self::PROFILES[$profile]["ignore"];
     $manifestVersions = self::PROFILES[$profile]["manifests"];
 
@@ -161,5 +216,81 @@ class PackageCommand
     }
 
     return $failed ? 1 : 0;
+  }
+
+  /**
+   * 打包 Discuz 裁剪版 kernel
+   *
+   * @param \kernel\Foundation\Console\Console $console 控制台
+   * @param string $project 项目根
+   * @param string $kernelName 输出 zip 名称
+   * @return integer 退出码
+   */
+  private function packageDiscuz($console, string $project, string $kernelName): int
+  {
+    $sourceRoot = Path::kernel();
+    $staging = Path::join(sys_get_temp_dir(), "discuz_kernel_" . bin2hex(random_bytes(6)));
+    $output = Path::join($project, $kernelName . ".zip");
+
+    try {
+      $builder = new DiscuzReleaseBuilder(
+        $sourceRoot,
+        $staging,
+        self::PROFILES["discuz"]["ignore"],
+        false
+      );
+      $stats = $builder->build();
+
+      $this->applyManifestVersions($staging, self::PROFILES["discuz"]["manifests"], $console);
+
+      if (is_file($output) && !unlink($output)) {
+        throw new \RuntimeException("Unable to remove old package: {$output}");
+      }
+
+      $zip = new Zip();
+      $zip->exclude(self::IGNORE);
+      if (!$zip->zipDirectory($staging, $output)) {
+        throw new \RuntimeException("Failed to pack {$kernelName}: " . ($zip->lastError() ?? "unknown error"));
+      }
+    } catch (\Throwable $th) {
+      $console->error($th->getMessage());
+      return 1;
+    } finally {
+      FileSystem::deleteDirectory($staging);
+    }
+
+    $console->success("Packed {$kernelName} -> {$kernelName}.zip (profile: discuz)");
+    $console->info("Files: {$stats["files"]}, directories: {$stats["directories"]}, skipped: {$stats["skipped"]}");
+    return 0;
+  }
+
+  /**
+   * 在暂存目录中覆写 manifest 版本
+   *
+   * @param string $directory 暂存目录
+   * @param array<string,string> $manifests 文件名 => 版本
+   * @param \kernel\Foundation\Console\Console $console 控制台
+   * @return void
+   */
+  private function applyManifestVersions(string $directory, array $manifests, $console): void
+  {
+    foreach ($manifests as $manifestFile => $version) {
+      $manifestPath = Path::join($directory, $manifestFile);
+      if (!is_file($manifestPath)) {
+        continue;
+      }
+
+      $manifest = json_decode((string) file_get_contents($manifestPath), true);
+      if (!is_array($manifest) || ($manifest["Data"]["version"] ?? null) === $version) {
+        continue;
+      }
+
+      $manifest["Data"]["version"] = $version;
+      file_put_contents(
+        $manifestPath,
+        json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+      );
+      $console->success("Manifest version set to {$version}: {$manifestFile}");
+    }
   }
 }

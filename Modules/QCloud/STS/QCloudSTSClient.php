@@ -320,7 +320,7 @@ class QCloudSTSClient
 		//* 证书校验失败（缺 CA bundle）→ 跳过校验重试一次，保证功能可用
 		if (!$skipVerify && in_array($errorNo, [60, 51], true)) {
 			list($result, $errorNo) = $send(true);
-			error_log("[gstudio_kernel] QCloud STS 证书校验失败（服务器缺 CA bundle），已降级为跳过 TLS 校验重试：" . $url);
+			error_log("[kernel] QCloud STS 证书校验失败（服务器缺 CA bundle），已降级为跳过 TLS 校验重试：" . $url);
 		}
 
 		return $result;

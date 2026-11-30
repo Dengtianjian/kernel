@@ -9,7 +9,7 @@ use kernel\Modules\Auth\Auth;
  * 清理过期登录凭证的定时任务
  *
  * 内核提供基础任务，业务应用可在自身 Crons/ 目录下放一个极简子类即可注册
- * （例如 `gstudio_super_app\Crons\ClearAuthTokensCron`）。
+ * （例如 `{appId}\Crons\ClearAuthTokensCron`）。
  *
  * 默认每天 03:00 执行，清理 logins 表中已过期的记录。
  */

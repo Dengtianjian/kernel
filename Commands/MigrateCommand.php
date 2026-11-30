@@ -17,7 +17,7 @@ use kernel\Foundation\Runtime\Runtime;
  *
  * 用法：
  *   php kernel/console migrate
- *   php kernel/console migrate --app=gstudio_super_app
+ *   php kernel/console migrate --app=myapp
  *   php kernel/console migrate --to=1.3.3
  *
  * 执行应用 `Deployment/Migrations` 下尚未记录的迁移；首次没有记录文件时，

@@ -10,7 +10,7 @@ use kernel\Facades\Crons;
  * 命令名 schedule:run 在 kernel/console 中注册（Console::addCommand）。
  *
  * 用法：
- *   php isdtj/console schedule:run
+ *   php app/console schedule:run
  *
  * 直接经 Crons 门面执行：业务应用可先经门面登记定时器（如 Crons::registerClass(...)）；
  * 未登记时门面自动实例化并扫描当前应用 Crons/ 目录，

@@ -16,7 +16,7 @@ use kernel\Foundation\Object\AbilityBaseObject;
  * - 无构造参数，归属只来自容器——容器构造完实例才 `bindApp()`，所以配置在**首次访问**时
  *   才读文件（{@see ensureLoaded()}），构造期读会落到当前应用；
  * - 配置读哪个目录，只由「哪个应用的容器构造了它」决定；
- * - 跨应用读配置必须显式走对方应用的容器：`App::of("gstudio_super_app")->config()`；
+ * - 跨应用读配置必须显式走对方应用的容器：`App::of("appId")->config()`；
  * - 没有静态入口 `Config::of()`——组件一律从容器取，否则各组件都能自己造一个「访问别人」的口子。
  *
  * 键路径支持 `.` 与 `/` 两种层级分隔符："database.mysql.host" 等价于 "database/mysql/host"。

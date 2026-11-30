@@ -62,7 +62,7 @@ final class Runtime
   }
 
   /**
-   * 项目名归一化：统一去掉 `gstudio_` 前缀
+   * 项目名归一化：统一去掉 Discuz 插件目录前缀
    *
    * @param string $appId 项目名、目录名或带命名空间的类名
    * @return string

@@ -24,8 +24,8 @@ use kernel\Foundation\Facade\Facade;
  * - 业务代码里 `Auth::logged()` 比 `$app->make(AuthModule::class)->logged()` 短，
  *   且不必关心模块在哪个命名空间。
  *
- * 归属：认证模块与登录态都跟着**装配它的应用**走。download 校验 super_app 签发的
- * token 时，查的是 super_app 的 logins 表——因为 `auth` 是从那个应用 `import` 过来的。
+ * 归属：认证模块与登录态都跟着**装配它的应用**走。子应用校验主应用签发的
+ * token 时，查的是 主应用的 logins 表——因为 `auth` 是从那个应用 `import` 过来的。
  *
  * @see AuthModule 具体实现：凭证操作 + 本进程登录态
  * @see AuthProvider 装配：登记实例、挂中间件、清过期 token

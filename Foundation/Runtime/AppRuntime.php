@@ -22,7 +22,7 @@ class AppRuntime
    */
   protected $app;
   /**
-   * 项目名（不带 gstudio_ 前缀）
+   * 项目名（不带插件目录前缀）
    *
    * @var string
    */
@@ -78,7 +78,7 @@ class AppRuntime
   /**
    * 应用目录名
    *
-   * Discuz 下带 `gstudio_`，独立部署下与项目名一致。
+   * Discuz 下带插件目录前缀，独立部署下与项目名一致。
    *
    * @return string
    */
@@ -106,7 +106,7 @@ class AppRuntime
   /**
    * 应用命名空间根
    *
-   * 内核仍是 `kernel`；业务应用沿用 `gstudio_` 命名空间。
+   * 内核仍是 `kernel`；业务应用沿用 Discuz 插件命名空间。
    *
    * @return string
    */

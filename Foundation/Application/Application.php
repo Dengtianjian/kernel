@@ -452,7 +452,7 @@ abstract class Application
     $target = is_object($idOrClass) ? get_class($idOrClass) : (string) $idOrClass;
     //* 含命名空间分隔符即视为类名（按根命名空间推导 appId），否则视为 appId 本身。
     //* `class_exists($target, false)` 刻意不触发自动加载：`$target` 可能是纯 appId（如
-    //* "gstudio_super_app"），一旦触发 Discuz 的 core::autoload，带下划线的名字会被
+    //* "appId"），一旦触发 Discuz 的 core::autoload，带下划线的名字会被
     //* core::import 误判为类文件路径，直接 break 输出「Oops! System file lost」。
     $isClassName = is_object($idOrClass) || strpos($target, "\\") !== false || class_exists($target, false);
     $appId = $isClassName ? static::owner($target) : Runtime::normalizeAppId(ltrim($target, "\\"));
@@ -508,7 +508,7 @@ abstract class Application
   {
     $appId = Identity::fromNamespace($classOrObject);
 
-    //* 内核代码「无归属」：独立部署下目录名是 kernel，插件布局下会被补成 gstudio_kernel。
+    //* 内核代码「无归属」：独立部署下目录名是 kernel，插件布局下会补上插件目录前缀。
     //* 取内核目录的实际名字判断，不写死前缀，插件目录改名也不受影响。
     $kernelId = basename(Path::kernel());
     if (!$appId || $appId === "kernel" || $appId === $kernelId) {

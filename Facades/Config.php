@@ -12,7 +12,7 @@ use kernel\Foundation\Application\Applications;
  * `$app->make(ConfigProvider::class)` 是同一份实例。
  *
  * 门面自身不持有实例、也不决定归属——配置实例读哪个应用目录，由构造它的容器决定。
- * 跨应用读配置必须显式走对方应用的容器：`App::of("gstudio_super_app")->config()`。
+ * 跨应用读配置必须显式走对方应用的容器：`App::of("appId")->config()`。
  *
  * 没有任何应用登记时调用会抛错，而配置恰恰在早期阶段（异常输出、CLI 命令）常被读取。
  * 需要「没有应用就返回默认值」的场景请自行兜底：`Applications::current() === null`

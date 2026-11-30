@@ -16,7 +16,7 @@ use kernel\Foundation\App;
  *
  * 命令处理器支持三种形式：
  * 1. 命令控制器类：实现 handle(Console $console, array $args, array $options): int 方法，
- *    类放 Controller/ 目录（如 "kernel\\Controllers\\Commands\\MakeAppCommand"），由本类实例化并调用
+ *    类放 Controller/ 目录（如 "kernel\\Commands\\Make\\MakeAppCommand"），由本类实例化并调用
  * 2. 闭包：function (Console $console, array $args, array $options): int
  *
  * 命令名支持冒号命名空间（如 make:controller）；输入空参数、help、-h 或 --help

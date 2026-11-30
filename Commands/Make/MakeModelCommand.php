@@ -1,6 +1,6 @@
 <?php
 
-namespace kernel\Commands;
+namespace kernel\Commands\Make;
 use kernel\Foundation\FileSystem\Path;
 
 /**

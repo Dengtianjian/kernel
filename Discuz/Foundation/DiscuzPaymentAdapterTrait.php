@@ -2,6 +2,7 @@
 
 namespace kernel\Discuz\Foundation;
 
+use kernel\Foundation\FileSystem\Path;
 use kernel\Modules\WechatPay\WechatPayMerchant;
 use kernel\Modules\WechatPay\V3\WechatPayV3;
 
@@ -10,14 +11,14 @@ use kernel\Modules\WechatPay\V3\WechatPayV3;
  *
  * 业务插件在自己的 pay/pay_{通道名}.php 中声明（pay_base 约定：类名 pay_{通道名}）：
  *
- *   class pay_gstudiokernel_wechatv3 extends pay_base
+ *   class pay_example_wechatv3 extends pay_base
  *   {
  *     use DiscuzPaymentAdapterTrait;
  *
  *     public function __construct()
  *     {
  *       global $_G;
- *       $this->discuzPayChannel = 'gstudio_kernel_wechatv3';
+ *       $this->discuzPayChannel = 'example_wechatv3';
  *       $this->discuzPaySettings = \payment::get($this->discuzPayChannel);
  *       parent::__construct();
  *     }
@@ -66,7 +67,7 @@ trait DiscuzPaymentAdapterTrait
   private function discuzNotifyUrl()
   {
     global $_G;
-    return rtrim((string) ($_G['siteurl'] ?? ""), '/') . "/plugin.php?id=gstudio_kernel:pay/notify";
+    return rtrim((string) ($_G['siteurl'] ?? ""), '/') . "/plugin.php?id=" . basename(Path::kernel()) . ":pay/notify";
   }
 
   /**

@@ -1,6 +1,6 @@
 <?php
 
-namespace kernel\Commands;
+namespace kernel\Commands\Make;
 
 use kernel\Facades\Config;
 use kernel\Foundation\FileSystem\Path;
@@ -22,7 +22,7 @@ class MakeAppCommand
    * 命令处理器
    *
    * @param \kernel\Foundation\Console\Console $console 控制台实例
-   * @param array $args 位置参数：[0] 应用 ID（如 "test"、"isdtj"）
+   * @param array $args 位置参数：[0] 应用 ID（如 "test"、"app"）
    * @param array $options 选项参数（无）
    * @return integer 退出码，0 表示成功
    */

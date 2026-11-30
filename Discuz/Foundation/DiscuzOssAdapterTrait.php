@@ -3,6 +3,7 @@
 namespace kernel\Discuz\Foundation;
 
 use kernel\Foundation\FileSystem\FileSystem;
+use kernel\Foundation\FileSystem\Path;
 use kernel\Modules\Aliyun\AliyunOSS\AliyunOSSStorage;
 use kernel\Modules\QCloud\QCloudAccount;
 use kernel\Modules\QCloud\QCloudCos\QCloudCOSStorage;
@@ -287,7 +288,7 @@ trait DiscuzOssAdapterTrait
    */
   public function getCallback($object)
   {
-    return ["callback_url" => rtrim((string) ($_SERVER['HTTP_HOST'] ?? ""), '/') . "/plugin.php?id=gstudio_kernel:storage/callback", "object" => $object];
+    return ["callback_url" => rtrim((string) ($_SERVER['HTTP_HOST'] ?? ""), '/') . "/plugin.php?id=" . basename(Path::kernel()) . ":storage/callback", "object" => $object];
   }
 
   /**

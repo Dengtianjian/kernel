@@ -113,7 +113,7 @@ class SettingModule extends AbilityBaseObject
    * 本应用的表访问入口
    *
    * 每次调用新建一个**绑定到本服务所属应用**的模型：模型是「一次查询一条链」的轻量对象，
-   * 表名在构造时按绑定的应用解析，因此 download 读 super_app 的设置才对得上表。
+   * 表名在构造时按绑定的应用解析，因此 子应用读主应用的设置才对得上表。
    *
    * @return SettingsModel
    */

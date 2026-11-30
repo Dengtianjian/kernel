@@ -138,8 +138,8 @@ class StorageModule extends AbilityBaseObject
    * 依次完成：记录签名密钥 → 记录磁盘池 → 取磁盘池**第一块**磁盘作为当前使用磁盘
    * （赋给 `$useDisk`）→ 基础访问地址取自应用基础 URL。
    *
-   * 「归属应用」决定文件元信息表的表名前缀与签出 URL 的归属；子系统（download）要用
-   * 主系统（super_app）的文件中心时，不重新装配，直接复用那份实例。
+   * 「归属应用」决定文件元信息表的表名前缀与签出 URL 的归属；子系统要用
+   * 主系统的文件中心时，不重新装配，直接复用那份实例。
    *
    * 构造**不接收 app、也不登记任何全局单例**：实例归应用容器所有，归属由
    * `instance()` / `register()` 登记时绑定；签名器延迟到首次使用。
@@ -207,7 +207,7 @@ class StorageModule extends AbilityBaseObject
   /**
    * 文件元信息表入口
    *
-   * 绑定到本存储的归属应用：super_app 的存储读写 super_app 的文件表，
+   * 绑定到本存储的归属应用：主应用的存储读写 主应用的文件表，
    * 子系统借用时也仍然落在提供方那张表上。
    *
    * @return FilesModel
