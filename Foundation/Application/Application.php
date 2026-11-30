@@ -6,6 +6,7 @@ use kernel\Foundation\Builtin\Config;
 use kernel\Foundation\Data\Date;
 use kernel\Foundation\Exception\Error;
 use kernel\Foundation\FileSystem\Path;
+use kernel\Foundation\Runtime\Runtime;
 
 /**
  * 应用基类：身份 + 容器 + 组件装配
@@ -81,7 +82,7 @@ abstract class Application
    */
   function __construct($id, $kernelId = "kernel")
   {
-    $this->id = $id;
+    $this->id = $id === null || $id === "" ? $id : Runtime::normalizeAppId($id);
     $this->kernelId = $kernelId;
 
     //* 登记到应用管理器：首个注册者自动成为当前应用
@@ -454,7 +455,7 @@ abstract class Application
     //* "gstudio_super_app"），一旦触发 Discuz 的 core::autoload，带下划线的名字会被
     //* core::import 误判为类文件路径，直接 break 输出「Oops! System file lost」。
     $isClassName = is_object($idOrClass) || strpos($target, "\\") !== false || class_exists($target, false);
-    $appId = $isClassName ? static::owner($target) : ltrim($target, "\\");
+    $appId = $isClassName ? static::owner($target) : Runtime::normalizeAppId(ltrim($target, "\\"));
 
     if ($appId === null || $appId === "") {
       throw new Error("无法确定应用 ID：{$target}", 500, "500:UnknownApp");

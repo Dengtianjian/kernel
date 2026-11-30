@@ -9,8 +9,8 @@ use kernel\Foundation\Database\RDB\Model;
  *
  * 面向 Discuz 自带的数据表（`common_*`、`forum_*` 等），与业务表的差异收敛到基类：
  *
- * 1. **表名只补站点 `tablepre`，不拼应用 id**：覆盖 {@see Model::platformTableName()}，
- *    直接交给 {@see \DB::table()}。子类只声明裸表名（如 `common_member`）。
+ * 1. **表名只补站点 `tablepre`，不拼应用 id**：构造期把表名重置为
+ *    {@see \DB::table()} 的结果。子类只声明裸表名（如 `common_member`）。
  * 2. **默认不维护时间戳字段**：关闭 `created_at` / `updated_at` 的自动填充。
  *    Discuz 系统表用自身的时间字段命名（如 `dateline`），不遵循插件的约定，
  *    若开启会在写入时凭空插入不存在的列。
@@ -53,13 +53,18 @@ class DiscuzSystemModel extends Model
   protected $queryTimestamps = false;
 
   /**
-   * 系统表只补站点前缀，不拼应用 id
+   * 构造：系统表只补站点前缀，不拼应用 id
    *
-   * @param string $tableName 裸表名
-   * @return string
+   * 父类构造用于建立 schema / 主键 / 时间戳等基础状态；最后把表名重置为系统表。
+   *
+   * @param string|null $tableName 裸表名
    */
-  public function platformTableName($tableName)
+  public function __construct($tableName = null)
   {
-    return \DB::table($tableName);
+    $rawTableName = $tableName ?: $this->tableName ?: static::getDefaultTableName();
+
+    parent::__construct($tableName);
+
+    $this->tableName = \DB::table($rawTableName);
   }
 }

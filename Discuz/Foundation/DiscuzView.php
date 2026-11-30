@@ -4,7 +4,7 @@ namespace kernel\Discuz\Foundation;
 use kernel\Foundation\FileSystem\Path;
 
 
-use kernel\Foundation\Application\Applications;
+use kernel\Foundation\Runtime\Runtime;
 use kernel\Foundation\Data\Arr;
 use kernel\Foundation\Exception\Error;
 use kernel\Foundation\HTTP\Response\ResponseView;
@@ -49,7 +49,7 @@ class DiscuzView extends ResponseView
     $dir = $viewFileDir ?: Path::dir();
     if (strpos($viewFile, ".") === false) {
       return template($viewFile, implode("_", [
-        Applications::currentId(),
+        Runtime::current()->appDirectory(),
         $templateId
       ]), Path::join($dir, $viewFileDirBaseProject));
     } else {
@@ -97,7 +97,7 @@ class DiscuzView extends ResponseView
 
     $this->templateId = $templateId;
     $this->viewFilePath = template($layout, implode("_", [
-      Applications::currentId(),
+      Runtime::current()->appDirectory(),
       $templateId
     ]), Path::join(Path::dir(), $fileBaseDir));
 

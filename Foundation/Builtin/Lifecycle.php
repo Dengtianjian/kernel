@@ -4,6 +4,7 @@ namespace kernel\Foundation\Builtin;
 
 use kernel\Foundation\Application\Applications;
 use kernel\Foundation\Object\AbilityBaseObject;
+use kernel\Foundation\Runtime\Runtime;
 
 /**
  * 生命周期管理器
@@ -98,7 +99,7 @@ class Lifecycle extends AbilityBaseObject
   public function onBootUp($callback = null)
   {
     if ($callback === null) {
-      $callback = Applications::current()->appId() . "\\Setup\\Bootup";
+      $callback = Runtime::current()->namespaceRoot() . "\\Setup\\Bootup";
     }
 
     if (is_string($callback)) {

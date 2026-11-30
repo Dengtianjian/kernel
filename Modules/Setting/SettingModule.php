@@ -2,9 +2,8 @@
 
 namespace kernel\Modules\Setting;
 
-use kernel\Foundation\App;
 use kernel\Foundation\Object\AbilityBaseObject;
-use kernel\Discuz\Foundation\DiscuzApp;
+use kernel\Foundation\Runtime\Runtime;
 
 /**
  * 设置服务
@@ -36,9 +35,9 @@ class SettingModule extends AbilityBaseObject
    */
   private function cacheKey()
   {
-    $appId = preg_replace("/[^A-Za-z0-9_]/", "_", (string) $this->app()->appId());
+    $appName = preg_replace("/[^A-Za-z0-9_]/", "_", (string) $this->app()->runtime()->appDirectory());
 
-    return "gstudio_settings_{$appId}";
+    return "gstudio_settings_{$appName}";
   }
 
   /**
@@ -70,7 +69,7 @@ class SettingModule extends AbilityBaseObject
       return $this->cachedItems;
     }
 
-    $isDiscuz = DiscuzApp::exists();
+    $isDiscuz = Runtime::isDiscuz();
     $cacheKey = $this->cacheKey();
     if ($isDiscuz && function_exists("loadcache") && function_exists("getglobal")) {
       \loadcache($cacheKey);
@@ -96,7 +95,7 @@ class SettingModule extends AbilityBaseObject
   private function refreshCache()
   {
     $this->cachedItems = $this->queryAll();
-    if (DiscuzApp::exists() && function_exists("save_syscache")) {
+    if (Runtime::isDiscuz() && function_exists("save_syscache")) {
       \save_syscache($this->cacheKey(), $this->cachedItems);
     }
 

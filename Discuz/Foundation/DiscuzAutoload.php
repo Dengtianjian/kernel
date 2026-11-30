@@ -1,6 +1,6 @@
 <?php
 
-use kernel\Discuz\Platform\PlatformBootstrap;
+use kernel\Discuz\Runtime\Bootstrap as RuntimeBootstrap;
 
 if (!defined("DISCUZ_ROOT")) {
   return;
@@ -49,5 +49,5 @@ function loader($className)
 }
 spl_autoload_register("loader", true, true);
 
-//* 自动加载器就绪即绑定平台能力，保证「应用尚未构造」阶段 Path、表名等已是 Discuz 行为
-PlatformBootstrap::register();
+//* 自动加载器就绪即绑定 Discuz 运行时，保证「应用尚未构造」阶段路径、表名等已是 Discuz 行为
+RuntimeBootstrap::register();

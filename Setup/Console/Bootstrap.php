@@ -34,6 +34,7 @@ class Bootstrap extends AbilityBaseObject
       ->addCommand("make:middleware", MakeMiddlewareCommand::class, "Create a new middleware class")
       ->addCommand("make:migration", MakeMigrationCommand::class, "Create a new migration file")
       ->addCommand("migrate", MigrateCommand::class, "Run pending migrations")
+      ->addCommand("upgrade", MigrateCommand::class, "Apply pending migrations to the current version")
       ->addCommand("schedule:run", ScheduleRunCommand::class, "Run scheduled tasks (Crons/)")
       ->addCommand("package", PackageCommand::class, "Package isdtj and kernel into zip archives")
       ->addCommand("unpack", UnpackCommand::class, "Unpack isdtj.zip and kernel.zip into directories");

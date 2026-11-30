@@ -3,6 +3,7 @@
 namespace kernel\Foundation\Application;
 
 use kernel\Foundation\Exception\Error;
+use kernel\Foundation\Runtime\Runtime;
 
 /**
  * 应用（App）实例管理器
@@ -69,7 +70,8 @@ class Applications
    */
   public static function register(Application $app, $id): Application
   {
-    if (!is_string($id) || $id === "") {
+    $id = is_string($id) ? Runtime::normalizeAppId($id) : "";
+    if ($id === "") {
       throw new Error("注册应用失败：应用ID不能为空", 500, "500:InvalidAppId");
     }
 
@@ -138,33 +140,6 @@ class Applications
   }
 
   /**
-   * 应用ID归一化
-   *
-   * Discuz 环境下应用目录统一带 `gstudio_` 前缀；调用方写短名（如 `super_app`）时，
-   * 若注册表里没有该短名、但存在 `gstudio_` + 短名的应用，则按后者解析。
-   * 精确 ID 优先，非 Discuz 环境不做任何前缀处理。
-   *
-   * @param string $id 应用ID（完整 ID 或短名）
-   * @return string 归一化后的应用ID
-   */
-  protected static function resolveId($id): string
-  {
-    $id = (string) $id;
-    if ($id === "" || isset(self::$applications[$id])) {
-      return $id;
-    }
-
-    if (defined("IN_DISCUZ") && !str_starts_with($id, "gstudio_")) {
-      $alias = "gstudio_" . $id;
-      if (isset(self::$applications[$alias])) {
-        return $alias;
-      }
-    }
-
-    return $id;
-  }
-
-  /**
    * 是否已登记指定应用
    *
    * @param string $id 应用ID（Discuz 下可省略 `gstudio_` 前缀）
@@ -172,7 +147,7 @@ class Applications
    */
   public static function has($id): bool
   {
-    return isset(self::$applications[self::resolveId($id)]);
+    return isset(self::$applications[Runtime::normalizeAppId($id)]);
   }
 
   /**
@@ -183,7 +158,7 @@ class Applications
    */
   public static function get($id): ?Application
   {
-    return self::$applications[self::resolveId($id)] ?? null;
+    return self::$applications[Runtime::normalizeAppId($id)] ?? null;
   }
 
   /**
@@ -268,6 +243,7 @@ class Applications
    */
   public static function remove($id): ?Application
   {
+    $id = Runtime::normalizeAppId($id);
     if (!isset(self::$applications[$id])) {
       return null;
     }

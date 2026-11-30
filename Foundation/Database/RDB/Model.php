@@ -2,7 +2,7 @@
 
 namespace kernel\Foundation\Database\RDB;
 
-use kernel\Foundation\Platform\Platform;
+use kernel\Foundation\Runtime\Runtime;
 use kernel\Foundation\Data\Str;
 use kernel\Foundation\Database\RDB\Relation\HasOne;
 use kernel\Foundation\Database\RDB\Relation\HasMany;
@@ -345,8 +345,8 @@ class Model extends Table
       $this->tableName = static::getDefaultTableName();
     }
 
-    //* 表名统一按平台规则限定：应用表补 appId，系统表由子类覆盖解析
-    $this->tableName = $this->platformTableName($this->tableName);
+    //* 应用表统一按运行时规则限定；系统表由 DiscuzSystemModel 自行解析
+    $this->tableName = Runtime::tableName($this->tableName, $this->app()->appId());
 
     // 1. 从 $schema 列定义推导字段类型 → $schemaCasts
     if (!empty($this->schema)) {
@@ -1078,32 +1078,6 @@ class Model extends Table
   {
     $type = $this->casts[$name] ?? $this->schemaCasts[$name] ?? null;
     $this->data[$name] = $type ? $this->castToDb($type, $value) : $value;
-  }
-
-  // ===================================================================
-  // 平台适配
-  // ===================================================================
-
-  /**
-   * 按平台规则限定表名
-   *
-   * 具体规则交给平台实现（{@see \kernel\Foundation\Platform\Contracts\TableNameProvider}）：
-   * 是否拼应用前缀、是否补站点前缀都由平台决定，独立部署也可能按 appId 限定，
-   * 因此本方法不绑定 Discuz。
-   *
-   * 应用 ID 取**本模型所属的应用**（{@see BaseObject::app()}）：容器构造对象时会把所属应用
-   * 压进装配上下文，所以构造期就能算对；构造完成后则由 `bindApp()` 补上的实例决定。
-   * 因此「读别的应用的表」不再靠猜：用那个应用的容器取模型即可
-   * （`$superApp->make(FilesModel::class)`），表名与签名都会跟着它走。
-   *
-   * @param string $tableName 模型声明的裸表名（如 `files`），或调用方给定的完整表名
-   * @return string 可直接用于查询的表名
-   */
-  public function platformTableName($tableName)
-  {
-    return Platform::tables()->qualify($tableName, function () {
-      return $this->app()->appId();
-    });
   }
 
   // ===================================================================

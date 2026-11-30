@@ -3,7 +3,7 @@
 namespace kernel\Foundation\FileSystem;
 
 use kernel\Foundation\Application\Applications;
-use kernel\Foundation\Platform\Platform;
+use kernel\Foundation\Runtime\Runtime;
 
 /**
  * 路径体系（纯路径计算，无副作用）
@@ -13,7 +13,7 @@ use kernel\Foundation\Platform\Platform;
  *
  * 路径 getter：
  *   kernel        = 本类文件所在目录（内核目录，永远正确，无需任何外部输入）
- *   project       = 平台项目根目录，由 Platform 的 PathProvider 提供
+ *   project       = 项目根目录，由 Runtime 提供
  *   root          = kernel 同级目录下的 {appId}，不传取当前应用
  *   data          = 应用数据目录，由 PathProvider 提供（Discuz 下为 data/plugindata/{appId}）
  *   storage       = 应用存储目录，由 PathProvider 提供（Discuz 下为 data/Storage）
@@ -29,14 +29,14 @@ class Path
   /**
    * 根目录（绝对路径）
    *
-   * 具体取值交给平台实现（{@see \kernel\Foundation\Platform\Contracts\PathProvider}）：
+   * 具体取值交给运行时（{@see \kernel\Foundation\Runtime\Runtime}）：
    * Discuz 取 `DISCUZ_ROOT`（去尾斜杠），独立部署为内核目录的上级目录。
    *
    * @return string|null
    */
   public static function project()
   {
-    return Platform::path()->project();
+    return Runtime::project();
   }
 
   /**
@@ -67,7 +67,7 @@ class Path
       return null;
     }
 
-    return self::join(dirname(self::kernel()), $appId);
+    return Runtime::for($appId)->appRoot();
   }
 
   /**
@@ -103,7 +103,7 @@ class Path
       return null;
     }
 
-    return Platform::path()->dataRoot($appId);
+    return Runtime::for($appId)->dataRoot();
   }
 
   /**
@@ -115,14 +115,14 @@ class Path
    *
    * @return string|null
    */
-  public static function storage()
+  public static function storage($appId = null)
   {
-    $appId = Applications::currentId();
+    $appId = $appId ?? Applications::currentId();
     if ($appId === null || $appId === "") {
       return null;
     }
 
-    return Platform::path()->storageRoot($appId);
+    return Runtime::for($appId)->storageRoot();
   }
 
   /**

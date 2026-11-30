@@ -1,5 +1,7 @@
 <?php
 
+use kernel\Foundation\Application\Applications;
+
 // function loader($className, $SkipClassName = [], $SDKClassName = [])
 // {
 //   $className = str_replace("\\", "/", $className);
@@ -50,7 +52,9 @@ return function ($SkipClassName = [], $SDKClassName = []) {
     foreach ($SDKClassName as $item) {
       $item = str_replace("\\", "/", $item);
       if (strpos($className, $item) !== false) {
-        $className = \kernel\Foundation\Application\Applications::currentId() . "/SDK/{$className}";
+        $current = Applications::current();
+        $appId = $current ? $current->runtime()->appDirectory() : "";
+        $className = $appId . "/SDK/{$className}";
         $SDKLoaded = true;
       }
     }

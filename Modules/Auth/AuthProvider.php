@@ -3,7 +3,6 @@
 namespace kernel\Modules\Auth;
 
 use kernel\Foundation\Object\AbilityBaseObject;
-use kernel\Foundation\Platform\Platform;
 
 /**
  * 认证装配
@@ -35,7 +34,7 @@ class AuthProvider extends AbilityBaseObject
     $this->app()->provider($auth, "auth");
 
     $this->app()->middleware()->set(
-      Platform::authMiddleware()->middlewareClass()
+      $this->app()->runtime()->authMiddleware()
     );
   }
 }

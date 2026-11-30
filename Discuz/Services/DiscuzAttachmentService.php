@@ -6,6 +6,7 @@ use kernel\Foundation\FileSystem\FileSystem;
 
 use forum_upload;
 use kernel\Foundation\Application\Applications;
+use kernel\Foundation\Runtime\Runtime;
 use kernel\Foundation\Builtin\Config;
 use kernel\Foundation\FileSystem\FileHelper;
 use kernel\Foundation\FileSystem\Path;
@@ -42,7 +43,7 @@ class DiscuzAttachmentService extends AbilityBaseObject
     $CurrentApp = Applications::current();
     $savePath = $CurrentApp ? $CurrentApp->config()->get("attachmentPath") : "";
     if (!$savePath) {
-      $savePath = Path::join("data", "plugindata", Applications::currentId(), "attachments", $saveDir);
+      $savePath = Path::join("data", "plugindata", Runtime::current()->appDirectory(), "attachments", $saveDir);
       if (!is_dir($savePath)) {
         mkdir($savePath, 0755, true);
       }

@@ -3,6 +3,7 @@
 namespace kernel\Commands;
 
 use kernel\Foundation\FileSystem\Path;
+use kernel\Foundation\Runtime\Runtime;
 
 /**
  * 生成迁移文件命令
@@ -37,7 +38,7 @@ class MakeMigrationCommand
       return 1;
     }
 
-    $appId = trim((string) ($options["app"] ?? $console->appId()));
+    $appId = Runtime::normalizeAppId(trim((string) ($options["app"] ?? $console->appId())));
     if ($appId === "" || !preg_match("/^[A-Za-z][A-Za-z0-9_]*$/", $appId)) {
       $console->error("App id \"{$appId}\" is invalid.");
       return 1;
@@ -132,7 +133,7 @@ PHP;
    */
   protected function manifestVersion(string $root, string $appId): string
   {
-    $file = Path::join($root, "discuz_plugin_" . $appId . ".json");
+    $file = Path::join($root, "discuz_plugin_" . Runtime::for($appId)->appDirectory() . ".json");
     if (!is_file($file)) {
       return "0.0.0";
     }

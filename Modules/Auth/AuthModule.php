@@ -3,6 +3,7 @@
 namespace kernel\Modules\Auth;
 
 use kernel\Foundation\Object\AbilityBaseObject;
+use kernel\Foundation\Runtime\Runtime;
 
 /**
  * 认证服务
@@ -95,7 +96,7 @@ class AuthModule extends AbilityBaseObject
 
     $record = $this->logins()
       ->where("token", $hashed)
-      ->where("app_id", $this->app()->appId())
+      ->where("app_id", Runtime::for($this->app()->appId())->appDirectory())
       ->whereNotNull("user_id")
       ->first();
     if ($record) {
@@ -162,7 +163,7 @@ class AuthModule extends AbilityBaseObject
       "expires_at" => $tokenData["expiresAt"],
       "expire_days" => $tokenData["expireDays"],
       "user_id" => $userId,
-      "app_id" => $this->app()->appId(),
+      "app_id" => Runtime::for($this->app()->appId())->appDirectory(),
       "created_at" => $now,
       "updated_at" => $now,
     ]);

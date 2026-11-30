@@ -5,16 +5,20 @@ namespace kernel\Foundation;
 use Exception as GlobalException;
 use kernel\Foundation\Application\Application;
 use kernel\Foundation\Application\Applications;
+use kernel\Foundation\Application\Identity;
 use kernel\Foundation\Builtin\Config;
 use kernel\Foundation\Builtin\Log;
 use kernel\Foundation\Controller\Controller;
 use kernel\Foundation\Data\Func;
+use kernel\Foundation\Deployment\Deployment;
 use kernel\Foundation\Exception\Error;
 use kernel\Foundation\HTTP\Request;
 use kernel\Foundation\Builtin\Lifecycle;
 use kernel\Foundation\Middleware\Middleware;
 use kernel\Foundation\Router\Router;
 use kernel\Foundation\Builtin\Cache;
+use kernel\Foundation\Runtime\AppRuntime;
+use kernel\Foundation\Runtime\Runtime;
 
 /**
  * Web 应用：基础组件登记 + 装配 + 请求执行流程
@@ -29,9 +33,11 @@ use kernel\Foundation\Builtin\Cache;
  *
  * @method Request    request()    当前请求（请求级，跨应用共享同一份）
  * @method Router     router()     路由表与路由匹配（请求级）
- * @method LifecycleProvider  lifeCycle()  生命周期钩子（请求级）
+ * @method Lifecycle  lifeCycle()  生命周期钩子（请求级）
  * @method Middleware middleware() 中间件链（应用级）
  * @method ConfigProvider     config()     本应用配置（应用级）
+ * @method AppRuntime runtime()    本应用运行时（应用级，延迟构建）
+ * @method Deployment deployment() 本应用部署（应用级，延迟构建）
  *
  * @see Application 身份、容器与组件装配
  * @see Application::__call() 短名到容器的解析规则
@@ -45,7 +51,7 @@ class App extends Application
    * 1. 基座（身份、容器、启动时间、登记到应用管理器）由
    *    {@see Application::__construct()} 准备；
    * 2. 登记基础组件：App 自身、ConfigProvider / LogProvider / Middleware，以及请求级三件套
-   *    Request / Router / LifecycleProvider（只登记、不构造）；
+   *    Request / Router / Lifecycle（只登记、不构造）；
    * 3. 执行装配（{@see assemble()}）——Bootstrap 里第一句就要 `register()`，因此必须排在最后。
    *
    * 构造完成即「配置好的、可 run() 的应用」，不再有「new 完还得记得 setup」的半成品状态。
@@ -57,11 +63,15 @@ class App extends Application
    * URI 由 Console::handle() 置为命中的命令名；Web 下由平台装配器在装配前写入。
    *
    * @param string|callable|null $setup 装配类名或装配闭包；null 表示只建骨架、不装配
-   * @param string $id 应用唯一标识，跟项目目录同名
+   * @param string|null $id 项目名；不传从装配类命名空间或入口目录自动识别
    * @param string $kernelId 内核 id，默认 kernel
    */
   public function __construct($setup = null, $id = null, $kernelId = "kernel")
   {
+    if ($id === null || $id === "") {
+      $id = self::detectAppId($setup);
+    }
+
     parent::__construct($id, $kernelId);
 
     //* 基础组件：只登记、不构造——首次取用才反射实例化
@@ -74,13 +84,57 @@ class App extends Application
     $this->defer(Router::class, "router");
     $this->defer(Lifecycle::class, "lifecycle");
     $this->defer(Cache::class, "cache");
+    $this->defer(AppRuntime::class, "runtime");
+    $this->defer(Deployment::class, "deployment");
 
     //* 异常处理
     \set_exception_handler("kernel\Foundation\Exception\ExceptionHandler::receive");
     //* 错误处理
     \set_error_handler("kernel\Foundation\Exception\ExceptionHandler::handle", E_ALL);
 
+    //* 平台运行时的启动准备（Discuz 下写入请求 URI）
+    Runtime::prepareApplication($this);
+
     $this->assemble($setup);
+  }
+
+  /**
+   * 自动识别 appId
+   *
+   * 优先取装配类命名空间；安装 / 升级脚本没有装配类时，取直接调用入口所在目录。
+   *
+   * @param string|callable|null $setup 装配类名、闭包或 null
+   * @return string|null
+   */
+  protected static function detectAppId($setup)
+  {
+    if (is_string($setup) && $setup !== "") {
+      $appId = Identity::fromNamespace($setup);
+      if ($appId !== null && $appId !== "") {
+        return $appId;
+      }
+    }
+
+    $kernelRoot = dirname(__DIR__);
+    $kernelAppId = Runtime::normalizeAppId(basename($kernelRoot));
+
+    foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 5) as $frame) {
+      if (empty($frame["file"])) {
+        continue;
+      }
+
+      //* 跳过内核自身帧，取真正发起 new App() 的入口文件
+      if (strpos($frame["file"], $kernelRoot . DIRECTORY_SEPARATOR) === 0) {
+        continue;
+      }
+
+      $appId = Runtime::normalizeAppId(basename(dirname($frame["file"])));
+      if ($appId !== "") {
+        return $appId;
+      }
+    }
+
+    return $kernelAppId !== "" ? $kernelAppId : null;
   }
 
   /**
@@ -132,13 +186,13 @@ class App extends Application
   }
 
   // ==========================================================================
-  //  生命周期（委托 LifecycleProvider，请求级）
+  //  生命周期（委托 Lifecycle，请求级）
   // ==========================================================================
 
   /**
    * 注册启动钩子或启动装配类
    *
-   * 委托给请求级的 {@see LifecycleProvider}：状态（是否已触发、捕获的异常）跟着请求走，
+   * 委托给请求级的 {@see Lifecycle}：状态（是否已触发、捕获的异常）跟着请求走，
    * 常驻进程下由容器 `flush()` 一并清掉，不会串到下一轮。
    *
    * 装配期（构造参数里的闭包 / Bootstrap）即可注册：
@@ -194,7 +248,7 @@ class App extends Application
    *
    * 主流程四步，细节在下列私有方法里：
    * 1. 开发模式下把依赖图写进日志（此时装配已结束）；
-   * 2. {@see LifecycleProvider::fireBootUp()} 触发启动钩子，随后 {@see matchRoute()} 匹配路由并注入参数
+   * 2. {@see Lifecycle::fireBootUp()} 触发启动钩子，随后 {@see matchRoute()} 匹配路由并注入参数
    *    （未命中抛 404）、{@see resolveController()} 构建控制器 / 闭包与实参
    *    （构造期异常属代码/装配错误，交由全局异常处理器兜底）；
    * 3. {@see runMiddleware()} 执行中间件链，内层依次 before() → {@see executeController()} → after()；

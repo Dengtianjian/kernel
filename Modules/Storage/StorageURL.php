@@ -3,7 +3,7 @@
 namespace kernel\Modules\Storage;
 
 use kernel\Foundation\HTTP\URL;
-use kernel\Foundation\Platform\Platform;
+use kernel\Foundation\Runtime\Runtime;
 
 /**
  * 存储文件访问地址（延迟构建的 URL）
@@ -291,7 +291,7 @@ class StorageURL extends URL
       unset($queryParams['auth']);
     }
 
-    $route = Platform::url()->route($pathName);
+    $route = Runtime::route($pathName);
     $this->pathName = $route["pathName"];
     $queryParams = array_merge($queryParams, $route["query"]);
 
