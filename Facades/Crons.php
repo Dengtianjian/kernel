@@ -39,7 +39,7 @@ class Crons extends Facade
     $manager = new CronsManager();
     $app = Applications::current();
     if ($app) {
-      $manager->discover(Path::root() . "/Crons", $app->id() . "\\Crons");
+      $manager->discover(Path::root() . "/Crons", $app->runtime()->namespaceRoot() . "\\Crons");
     }
     return $manager;
   }

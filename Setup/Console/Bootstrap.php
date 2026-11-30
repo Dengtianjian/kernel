@@ -27,16 +27,24 @@ class Bootstrap extends AbilityBaseObject
   {
     //* 注册内核命令（app() 返回的是 Console 实例，command() 是 Console 的方法）
     $console = $this->app();
-    $console
-      ->addCommand("make:app", MakeAppCommand::class, "Create a new application skeleton")
-      ->addCommand("make:controller", MakeControllerCommand::class, "Create a new controller class")
-      ->addCommand("make:model", MakeModelCommand::class, "Create a new model class")
-      ->addCommand("make:middleware", MakeMiddlewareCommand::class, "Create a new middleware class")
-      ->addCommand("make:migration", MakeMigrationCommand::class, "Create a new migration file")
-      ->addCommand("migrate", MigrateCommand::class, "Run pending migrations")
-      ->addCommand("upgrade", MigrateCommand::class, "Apply pending migrations to the current version")
-      ->addCommand("schedule:run", ScheduleRunCommand::class, "Run scheduled tasks (Crons/)")
-      ->addCommand("package", PackageCommand::class, "Package app and kernel into zip archives")
-      ->addCommand("unpack", UnpackCommand::class, "Unpack app.zip and kernel.zip into directories");
+
+    $commands = [
+      ["make:app", MakeAppCommand::class, "Create a new application skeleton"],
+      ["make:controller", MakeControllerCommand::class, "Create a new controller class"],
+      ["make:model", MakeModelCommand::class, "Create a new model class"],
+      ["make:middleware", MakeMiddlewareCommand::class, "Create a new middleware class"],
+      ["make:migration", MakeMigrationCommand::class, "Create a new migration file"],
+      ["migrate", MigrateCommand::class, "Run pending migrations"],
+      ["upgrade", MigrateCommand::class, "Apply pending migrations to the current version"],
+      ["schedule:run", ScheduleRunCommand::class, "Run scheduled tasks (Crons/)"],
+      ["package", PackageCommand::class, "Package app and kernel into zip archives"],
+      ["unpack", UnpackCommand::class, "Unpack app.zip and kernel.zip into directories"],
+    ];
+
+    foreach ($commands as $command) {
+      if (class_exists($command[1])) {
+        $console->addCommand($command[0], $command[1], $command[2]);
+      }
+    }
   }
 }

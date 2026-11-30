@@ -69,10 +69,11 @@ class PackageCommand
         "/Storage/",
         "/Data/",
 
-        "/Commands/",
-        "/Foundation/Console/",
-        "/Setup/Console/",
-        "/console",
+        "/Commands/Make/",
+        "/Commands/PackageCommand.php",
+        "/Commands/UnpackCommand.php",
+        "/Commands/Support/",
+
         "/index.php",
         "/Routes/index.php",
         "/Controllers/Main/IndexController.php",
@@ -90,8 +91,7 @@ class PackageCommand
         "/README.md",
         "/composer.json",
         "/composer.lock",
-        "/docs/",
-        "/composer.json"
+        "/docs/"
       ],
       "manifests" => [
         "discuz_plugin_gstudio_kernel.json" => "X5.0"
