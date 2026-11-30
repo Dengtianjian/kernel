@@ -2,7 +2,6 @@
 
 namespace kernel\Foundation\Database\RDB\Drivers;
 
-use kernel\Foundation\Database\RDB\Drivers\PDO\PdoDriver;
 use kernel\Foundation\Data\Arr;
 use kernel\Foundation\Exception\Error;
 use kernel\Foundation\Object\AbilityBaseObject;

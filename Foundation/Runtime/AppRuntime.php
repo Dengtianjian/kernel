@@ -141,6 +141,11 @@ class AppRuntime
    */
   public function appRoot(): ?string
   {
+    //* Discuz：插件源码在 kernel 同级目录，不在站点根下
+    if ($this->driver) {
+      return Path::join(dirname(Path::kernel()), $this->appDirectory());
+    }
+
     $project = $this->project();
     if ($project === null) {
       return null;
