@@ -68,8 +68,6 @@ class PackageCommand
         "/Routes/index.php",
         "/Controllers/Main/IndexController.php",
 
-        "/Modules/Aliyun/",
-
         "/Foundation/Database/MongoDB/",
         "/Foundation/Database/RDB/Drivers/PDO/",
 
