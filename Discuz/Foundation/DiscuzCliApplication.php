@@ -48,6 +48,7 @@ final class DiscuzCliApplication
     $_SERVER["SCRIPT_NAME"] = $_SERVER["SCRIPT_NAME"] ?? "/" . basename($script);
     $_SERVER["PHP_SELF"] = $_SERVER["PHP_SELF"] ?? $_SERVER["SCRIPT_NAME"];
     $_SERVER["HTTP_HOST"] = $_SERVER["HTTP_HOST"] ?? "localhost";
+    $_SERVER["REQUEST_SCHEME"] = $_SERVER["REQUEST_SCHEME"] ?? "http";
     $_SERVER["HTTP_USER_AGENT"] = $_SERVER["HTTP_USER_AGENT"] ?? "cli";
     $_SERVER["REQUEST_METHOD"] = $_SERVER["REQUEST_METHOD"] ?? "GET";
     $_SERVER["REMOTE_PORT"] = $_SERVER["REMOTE_PORT"] ?? 0;

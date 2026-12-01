@@ -4,7 +4,6 @@ namespace kernel\Foundation\Builtin;
 
 use kernel\Foundation\Application\Applications;
 use kernel\Foundation\Object\AbilityBaseObject;
-use kernel\Foundation\Runtime\Runtime;
 
 /**
  * 生命周期管理器
@@ -91,15 +90,15 @@ class Lifecycle extends AbilityBaseObject
    *   只注册一次（幂等），类不存在时静默跳过。
    * - 传回调（闭包/数组等）：注册启动钩子。
    *
-   * 不传类名时默认使用 {App}\Setup\Bootup（应用命名空间下的 Setup 目录引导类）。
+   * 不传回调时不做任何事；Bootup 由应用自行指定，不按目录约定推断。
    *
-   * @param string|\Closure|array|null $callback 应用引导装配类名，或启动钩子回调；不传时默认 {App}\Setup\Bootup
+   * @param string|\Closure|array|null $callback 应用引导装配类名，或启动钩子回调
    * @return $this
    */
   public function onBootUp($callback = null)
   {
     if ($callback === null) {
-      $callback = Runtime::current()->namespaceRoot() . "\\Setup\\Bootup";
+      return $this;
     }
 
     if (is_string($callback)) {

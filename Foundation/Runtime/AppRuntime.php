@@ -106,22 +106,13 @@ class AppRuntime
   /**
    * 应用命名空间根
    *
-   * 内核仍是 `kernel`；业务应用沿用 Discuz 插件命名空间。
+   * 内核是 `kernel`；业务应用直接使用项目本名，Discuz 目录前缀由加载器处理。
    *
    * @return string
    */
   public function namespaceRoot(): string
   {
-    if ($this->appId === "kernel") {
-      return "kernel";
-    }
-
-    $prefixed = "gstudio_" . $this->appId;
-    if (class_exists($prefixed . "\\Setup\\Bootstrap") || class_exists($prefixed . "\\Deployment\\Provisioner")) {
-      return $prefixed;
-    }
-
-    return $this->appId;
+    return $this->appId === "kernel" ? "kernel" : $this->appId;
   }
 
   /**

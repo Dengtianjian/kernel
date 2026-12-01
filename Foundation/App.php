@@ -203,7 +203,7 @@ class App extends Application
    * });
    * ```
    *
-   * @param string|callable|null $callback 装配类名、启动回调；null 时用 {App}\Setup\Bootup
+   * @param string|callable|null $callback 装配类名、启动回调；null 时不注册
    * @return $this
    */
   public function onBootUp($callback = null)
