@@ -43,45 +43,65 @@ class UnpackCommand
       return 1;
     }
 
-    //* 应用名：位置参数 > --app 选项 > $console->appId()；再解析为实际目录名
+    //* 应用名：位置参数 > --app 选项 > $console->appId()
     $appId = Runtime::normalizeAppId(trim((string) ($args[0] ?? $options["app"] ?? $console->appId())));
     if ($appId === "") {
       $console->error("Cannot determine application name. Pass it as an argument: unpack <app> [kernel]");
       return 1;
     }
-    $appName = Runtime::for($appId)->appDirectory();
-    //* 内核名默认取内核实际目录名
-    $kernelName = trim((string) ($args[1] ?? $options["kernel"] ?? basename(Path::kernel())));
-    if ($appName === $kernelName) {
-      $console->error("Application and kernel resolve to the same name \"{$appName}\"; pass the application name explicitly (e.g. unpack app).");
+    $kernelId = Runtime::normalizeAppId(trim((string) ($args[1] ?? $options["kernel"] ?? basename(Path::kernel()))));
+    if ($kernelId === "") {
+      $kernelId = Runtime::normalizeAppId(basename(Path::kernel()));
+    }
+    if ($appId === $kernelId) {
+      $console->error("Application and kernel resolve to the same name \"{$appId}\"; pass the application name explicitly (e.g. unpack app).");
       return 1;
     }
 
     $zip = new Zip();
-
-    $targets = [
-      $appName . ".zip"    => $appName,
-      $kernelName . ".zip" => $kernelName,
-    ];
+    $packageDirectory = Path::join($project, ".package");
 
     $failed = false;
-    foreach ($targets as $file => $dir) {
-      $source = Path::join($project, ".package", $file);
-      $dest = $project . "/" . $dir;
-
-      if (!is_file($source)) {
-        $console->warning("Skip: archive not found: {$source}");
+    foreach ([$appId, $kernelId] as $id) {
+      $source = $this->findArchive($packageDirectory, $id);
+      if ($source === null) {
+        $console->warning("Skip: archive not found for \"{$id}\" in {$packageDirectory}");
         continue;
       }
 
+      //* 归档名决定解包目录：gstudio_x.zip → gstudio_x，x.zip → x
+      $dir = pathinfo($source, PATHINFO_FILENAME);
+      $dest = $project . "/" . $dir;
+
       if ($zip->unzip($source, $dest)) {
-        $console->success("Unpacked {$file} -> {$dir}");
+        $console->success("Unpacked {$dir}.zip -> {$dir}");
       } else {
-        $console->error("Failed to unpack {$file}: " . ($zip->lastError() ?? "unknown error"));
+        $console->error("Failed to unpack {$dir}.zip: " . ($zip->lastError() ?? "unknown error"));
         $failed = true;
       }
     }
 
     return $failed ? 1 : 0;
+  }
+
+  /**
+   * 查找项目对应的归档
+   *
+   * 优先 Discuz 形态 `gstudio_{id}.zip`，其次独立部署形态 `{id}.zip`。
+   *
+   * @param string $directory 归档目录
+   * @param string $id 项目名
+   * @return string|null
+   */
+  private function findArchive(string $directory, string $id): ?string
+  {
+    foreach (["gstudio_" . $id . ".zip", $id . ".zip"] as $file) {
+      $path = Path::join($directory, $file);
+      if (is_file($path)) {
+        return $path;
+      }
+    }
+
+    return null;
   }
 }
