@@ -1,17 +1,15 @@
 <?php
 
-namespace kernel\Discuz\WechatPay;
+namespace kernel\Modules\WechatPay;
 
 use kernel\Foundation\Object\AbilityBaseObject;
 use kernel\Modules\WechatPay\V3\WechatPayV3Api;
-use kernel\Modules\WechatPay\WechatPayMerchant;
 
 /**
- * 微信支付回调校验（Discuz! X 环境）
+ * 微信支付回调校验
  *
- * Discuz! 自带的 `pay_wechat::v3_wechat_sign_verify()` 只按**平台证书序列号**查
- * `ec_wechat.v3_certificates`，在公钥模式下那张表永远为空，回调必然失败。本类按官方规则
- * 以 `Wechatpay-Serial` 分发验证材料，两种模式都能用，切换灰度期也能同时兼容：
+ * 按官方规则以 `Wechatpay-Serial` 分发验证材料，公钥模式与平台证书模式都能用，
+ * 切换灰度期也能同时兼容：
  *
  * - 值以 `PUB_KEY_ID_` 开头 → 用**微信支付公钥**（{@see WechatPayMerchant::platformPublicKey()}）；
  * - 其余视为**平台证书序列号** → 取 {@see WechatPayMerchant::platformCertificates()} 中对应的一张。
@@ -19,15 +17,15 @@ use kernel\Modules\WechatPay\WechatPayMerchant;
  * 验签用的报文必须是**原始请求体**：先 `json_decode` 再 `json_encode` 会因为空白、键序、
  * 转义差异导致验签失败，因此本类自己读 `php://input`，不接受已解析的数组。
  *
- * 业务入口是插件目录下的独立脚本（地址用 {@see \kernel\Foundation\FileSystem\Path::dir()} 推导），用法：
+ * 业务入口是独立脚本（地址用 {@see \kernel\Foundation\FileSystem\Path::dir()} 推导），用法：
  *
  * ```php
- * $merchant = new DiscuzWechatPayMerchant($appId, $mchId);
+ * $merchant = new WechatPayMerchant($appId, $mchId);
  * $merchant->apiV3Secret($apiV3Secret)
  *          ->platformPublicKeyContent($publicKeyPem)
  *          ->platformCertificates($certificates);   // 灰度期可同时配置
  *
- * $verifier = new DiscuzWechatPayNotifyVerifier($merchant);
+ * $verifier = new WechatPayNotifyVerifier($merchant);
  * $notification = $verifier->verifyFromRequest();
  * if ($notification === false) {
  *   // 验签失败必须回 4xx/5xx，让微信重发；不要回 SUCCESS
@@ -44,7 +42,7 @@ use kernel\Modules\WechatPay\WechatPayMerchant;
  *
  * 通知 ID（`$notification['id']`）在微信侧重试时会保持不变，业务侧应据此去重。
  */
-class DiscuzWechatPayNotifyVerifier extends AbilityBaseObject
+class WechatPayNotifyVerifier extends AbilityBaseObject
 {
   /**
    * 微信支付公钥 ID 的前缀
@@ -85,7 +83,7 @@ class DiscuzWechatPayNotifyVerifier extends AbilityBaseObject
   /**
    * 从当前请求校验并解析回调
    *
-   * 请求头由 PHP 正常映射为 `HTTP_WECHATPAY_*`，与 Discuz! 自带实现的取法一致。
+   * 请求头由 PHP 正常映射为 `HTTP_WECHATPAY_*`。
    *
    * @param integer $tolerance 允许的时间戳偏差（秒），0 表示不校验
    * @return array|boolean 成功返回完整通知（`resource` 已替换为解密后的明文）；

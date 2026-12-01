@@ -69,7 +69,6 @@ class PackageCommand
         "/Controllers/Main/IndexController.php",
 
         "/Modules/Aliyun/",
-        "/Discuz/Foundation/DiscuzOssAdapterTrait.php",
 
         "/Foundation/Database/MongoDB/",
         "/Foundation/Database/RDB/Drivers/PDO/",
