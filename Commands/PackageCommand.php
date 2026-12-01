@@ -9,20 +9,19 @@ use kernel\Foundation\FileSystem\Zip;
 use kernel\Foundation\Runtime\Runtime;
 
 /**
- * 打包命令（基础插件内置）：Discuz 形态只打内核，框架形态打包应用与内核
+ * 打包命令（基础插件内置）：业务 console 打当前应用 + kernel，kernel console 只打 kernel
  *
  * 用法：
- *   php app/console package                    # 应用名取 $console->appId()，内核名取 $console->kernelId()
- *   php kernel/console package app             # 从内核控制台运行：位置参数指定应用名
+ *   php {appDirectory}/console package         # 应用名取 $console->appId()，同时打包 kernel
+ *   php kernel/console package                 # 只打 kernel
+ *   php kernel/console package app             # 位置参数指定应用名
  *   php kernel/console package app kernel      # 同时指定应用名与内核名
- *   php kernel/console package --app=app --kernel=kernel
  *
  * - 应用名默认取 `$console->appId()`，再解析为实际应用目录（Discuz 下带 gstudio_ 前缀）
  * - 内核名默认取内核实际目录名
  * - 两者均可由位置参数（[app] [kernel]）或选项（--app / --kernel）覆盖
- * - 打包形态按环境自动判断：Discuz 为 `discuz`（只打 kernel，按内置排除清单裁剪）；
- *   独立部署为 `framework`（打应用与内核，剔除 Discuz/ 与 X5 品类适配目录 oss/、pay/
- *   及插件 manifest）
+ * - 打包形态按环境自动判断：Discuz 下业务应用用全量规则、kernel 用裁剪规则；
+ *   独立部署打应用与内核，剔除 Discuz/ 与 X5 品类适配目录 oss/、pay/ 及插件 manifest
  * - 输出到项目根 `.package/`：Discuz 形态为 `gstudio_{app}.zip` / `gstudio_{kernel}.zip`，
  *   独立部署形态为 `{app}.zip` / `{kernel}.zip`；打包前删除旧 zip
  * - 按内置忽略名单排除 .git、vendor、Data、Storage、Secrets 等
@@ -110,6 +109,17 @@ class PackageCommand
   ];
 
   /**
+   * Discuz 业务应用包的追加忽略名单
+   *
+   * Commands / Console / console 必须随应用发布，部署后才能执行运维命令。
+   *
+   * @var array<int,string>
+   */
+  const APP_IGNORE = [
+    "composer.json"
+  ];
+
+  /**
    * 命令处理器
    *
    * @param \kernel\Foundation\Console\Console $console 控制台实例
@@ -130,19 +140,6 @@ class PackageCommand
       return 1;
     }
 
-    //* 打包形态按环境自动判断
-    $profile = $this->defaultProfile();
-
-    //* Discuz 裁剪版只打包 kernel，按内置排除清单复制后压缩
-    if ($profile === "discuz") {
-      $kernelId = $this->packageId(trim((string) ($options["kernel"] ?? $args[1] ?? $args[0] ?? basename(Path::kernel()))));
-      if ($kernelId === "") {
-        $kernelId = $this->packageId(basename(Path::kernel()));
-      }
-
-      return $this->packageDiscuz($console, $outputDirectory, $this->packageName($kernelId, $profile));
-    }
-
     //* 应用名：位置参数 > --app 选项 > $console->appId()
     $appId = $this->packageId(trim((string) ($args[0] ?? $options["app"] ?? $console->appId())));
     if ($appId === "") {
@@ -153,61 +150,25 @@ class PackageCommand
     if ($kernelId === "") {
       $kernelId = $this->packageId(basename(Path::kernel()));
     }
+
+    //* kernel console：只打 kernel
     if ($appId === $kernelId) {
-      $console->error("Application and kernel resolve to the same name \"{$appId}\"; pass the application name explicitly (e.g. package app).");
-      return 1;
+      return $this->isDiscuzLayout()
+        ? $this->packageDiscuz($console, $outputDirectory, $this->packageName($kernelId, "discuz"))
+        : $this->packageApplication($console, $project, $outputDirectory, $kernelId, $this->packageName($kernelId, "framework"), self::PROFILES["framework"]["ignore"]);
     }
 
-    $appDirectory = $this->resolveDirectory($project, $appId);
-    $kernelDirectory = $this->resolveDirectory($project, $kernelId);
+    //* 业务 console：Discuz 打应用 + 裁剪 kernel；独立部署打应用 + 内核
+    if ($this->isDiscuzLayout()) {
+      $failed = $this->packageApplication($console, $project, $outputDirectory, $appId, $this->packageName($appId, "discuz"), self::APP_IGNORE);
+      $failed |= $this->packageDiscuz($console, $outputDirectory, $this->packageName($kernelId, "discuz"));
 
-    $profileIgnore = self::PROFILES[$profile]["ignore"];
-    $manifestVersions = self::PROFILES[$profile]["manifests"];
-
-    $zip = new Zip();
-    $zip->exclude(array_merge(self::IGNORE, $profileIgnore));
-
-    $targets = [
-      $appDirectory => $this->packageName($appId, $profile) . ".zip",
-      $kernelDirectory => $this->packageName($kernelId, $profile) . ".zip",
-    ];
-
-    $failed = false;
-    foreach ($targets as $dir => $out) {
-      $source = $project . "/" . $dir;
-      $output = Path::join($outputDirectory, $out);
-
-      if (!is_dir($source)) {
-        $console->warning("Skip: directory not found: {$source}");
-        continue;
-      }
-      if (is_file($output)) {
-        unlink($output);
-      }
-
-      //* profile 的 manifest version 覆写（仅 kernel 打包；manifest 声明 X5.0，幂等）
-      foreach ($manifestVersions as $manifestFile => $version) {
-        $manifestPath = $source . "/" . $manifestFile;
-        if (is_file($manifestPath)) {
-          $manifest = json_decode((string) file_get_contents($manifestPath), true);
-          if (is_array($manifest) && (($manifest["Data"]["version"] ?? null) !== $version)) {
-            $manifest["Data"]["version"] = $version;
-            file_put_contents(
-              $manifestPath,
-              json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
-            );
-            $console->success("Manifest version set to {$version}: {$manifestFile}");
-          }
-        }
-      }
-
-      if ($zip->zipDirectory($source, $output)) {
-        $console->success("Packed {$dir} -> .package/{$out} (mode: {$profile})");
-      } else {
-        $console->error("Failed to pack {$dir}: " . ($zip->lastError() ?? "unknown error"));
-        $failed = true;
-      }
+      return $failed ? 1 : 0;
     }
+
+    $frameworkIgnore = self::PROFILES["framework"]["ignore"];
+    $failed = $this->packageApplication($console, $project, $outputDirectory, $appId, $this->packageName($appId, "framework"), $frameworkIgnore);
+    $failed |= $this->packageApplication($console, $project, $outputDirectory, $kernelId, $this->packageName($kernelId, "framework"), $frameworkIgnore);
 
     return $failed ? 1 : 0;
   }
@@ -270,25 +231,21 @@ class PackageCommand
   }
 
   /**
-   * 默认打包形态
+   * 是否 Discuz 环境
    *
-   * Discuz 环境（含源码目录布局）用 discuz；独立部署用 framework。
-   *
-   * @return string
+   * @return bool
    */
-  private function defaultProfile(): string
+  private function isDiscuzLayout(): bool
   {
     if (Runtime::isDiscuz()) {
-      return "discuz";
+      return true;
     }
 
     $sourceRoot = dirname(Path::kernel(), 2);
     $projectRoot = dirname(Path::kernel(), 3);
 
     return is_file(Path::join($sourceRoot, "class", "class_core.php"))
-      && is_file(Path::join($projectRoot, "config", "config_global.php"))
-      ? "discuz"
-      : "framework";
+      && is_file(Path::join($projectRoot, "config", "config_global.php"));
   }
 
   /**
@@ -323,6 +280,43 @@ class PackageCommand
     }
 
     return Runtime::for($id)->appDirectory();
+  }
+
+  /**
+   * 打包单个应用目录
+   *
+   * @param \kernel\Foundation\Console\Console $console 控制台
+   * @param string $project 项目根
+   * @param string $outputDirectory 输出目录
+   * @param string $id 项目名
+   * @param string $archiveName 归档名（不含 .zip）
+   * @param string[] $profileIgnore 形态追加忽略名单
+   * @return integer 退出码
+   */
+  private function packageApplication($console, string $project, string $outputDirectory, string $id, string $archiveName, array $profileIgnore): int
+  {
+    $directory = $this->resolveDirectory($project, $id);
+    $source = Path::join($project, $directory);
+    if (!is_dir($source)) {
+      $console->warning("Skip: directory not found: {$source}");
+      return 0;
+    }
+
+    $output = Path::join($outputDirectory, $archiveName . ".zip");
+    if (is_file($output) && !unlink($output)) {
+      $console->error("Unable to remove old package: {$output}");
+      return 1;
+    }
+
+    $zip = new Zip();
+    $zip->exclude(array_merge(self::IGNORE, $profileIgnore));
+    if (!$zip->zipDirectory($source, $output)) {
+      $console->error("Failed to pack {$directory}: " . ($zip->lastError() ?? "unknown error"));
+      return 1;
+    }
+
+    $console->success("Packed {$directory} -> .package/{$archiveName}.zip");
+    return 0;
   }
 
   /**
