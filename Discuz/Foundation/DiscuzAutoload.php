@@ -8,18 +8,34 @@ if (!defined("DISCUZ_ROOT")) {
 
 /**
  * 加载器
+ *
+ * Discuz 下插件目录带 gstudio_ 前缀，代码命名空间使用项目本名：
+ *   super_app\Setup\Bootstrap → plugin/gstudio_super_app/Setup/Bootstrap.php
+ * 同时兼容迁移期仍使用 gstudio_ 命名空间的类。
+ *
  * @param string $className
  * @return void
  */
 function loader($className)
 {
-  $className = str_replace("\\", "/", $className);
+  $className = ltrim(str_replace("\\", "/", $className), "/");
   $kernelDirectory = basename(dirname(__DIR__, 2));
-  if (strpos($className, "kernel") !== false && strpos($className, $kernelDirectory) === false) {
-    $className = str_replace("kernel", $kernelDirectory, $className);
+
+  $filePath = DISCUZ_PLUGIN($className . ".php");
+  if (!file_exists($filePath)) {
+    $segments = explode("/", $className);
+    $root = array_shift($segments);
+    if ($root === "kernel" || $root === $kernelDirectory) {
+      $directory = $kernelDirectory;
+    } elseif (str_starts_with($root, "gstudio_")) {
+      $directory = $root;
+    } else {
+      $directory = "gstudio_" . $root;
+    }
+
+    $filePath = DISCUZ_PLUGIN($directory . ($segments ? "/" . implode("/", $segments) : "") . ".php");
   }
-  //* 插件目录位置交给平台函数解析，不自己拼 DISCUZ_ROOT；插件目录不存在时返回空串，走下面的告警分支
-  $filePath = DISCUZ_PLUGIN("$className.php");
+
   if (file_exists($filePath)) {
     include_once($filePath);
   } else {

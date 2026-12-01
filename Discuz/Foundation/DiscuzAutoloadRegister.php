@@ -6,10 +6,7 @@ $kernelDirectory = basename(dirname(__DIR__, 2));
 
 return function ($SkipClassName = [], $SDKClassName = []) use ($kernelDirectory) {
   spl_autoload_register(function ($className) use ($SkipClassName, $SDKClassName, $kernelDirectory) {
-    $className = str_replace("\\", "/", $className);
-    if (strpos($className, "kernel") !== false && strpos($className, $kernelDirectory) === false) {
-      $className = str_replace("kernel", $kernelDirectory, $className);
-    }
+    $className = ltrim(str_replace("\\", "/", $className), "/");
 
     $SDKLoaded = false;
 
@@ -31,7 +28,21 @@ return function ($SkipClassName = [], $SDKClassName = []) use ($kernelDirectory)
       }
     }
 
-    $filePath = DISCUZ_PLUGIN("$className.php");
+    $filePath = DISCUZ_PLUGIN($className . ".php");
+    if (!\file_exists($filePath)) {
+      $segments = explode("/", $className);
+      $root = array_shift($segments);
+      if ($root === "kernel" || $root === $kernelDirectory) {
+        $directory = $kernelDirectory;
+      } elseif (str_starts_with($root, "gstudio_")) {
+        $directory = $root;
+      } else {
+        $directory = "gstudio_" . $root;
+      }
+
+      $filePath = DISCUZ_PLUGIN($directory . ($segments ? "/" . implode("/", $segments) : "") . ".php");
+    }
+
     if (\file_exists($filePath)) {
       include_once($filePath);
     } else {
