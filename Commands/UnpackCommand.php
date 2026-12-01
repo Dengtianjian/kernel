@@ -73,7 +73,10 @@ class UnpackCommand
 
       //* 归档名决定解包目录：gstudio_x.zip → gstudio_x，x.zip → x
       $dir = pathinfo($source, PATHINFO_FILENAME);
-      $dest = Path::join($deployBase, $dir);
+      //* 新包顶层自带 identifier 目录，直接解到部署根；旧包仍解到同名目录
+      $dest = $this->hasTopLevelDirectory($source, $dir)
+        ? $deployBase
+        : Path::join($deployBase, $dir);
 
       if ($zip->unzip($source, $dest)) {
         $console->success("Unpacked {$dir}.zip -> {$dest}");
@@ -105,5 +108,35 @@ class UnpackCommand
     }
 
     return null;
+  }
+
+  /**
+   * 归档是否自带与归档同名的顶层目录
+   *
+   * 应用中心包要求 `gstudio_x/` 作为顶层目录；旧包是文件直接位于根目录。
+   *
+   * @param string $archive 归档路径
+   * @param string $directory 顶层目录名
+   * @return boolean
+   */
+  private function hasTopLevelDirectory(string $archive, string $directory): bool
+  {
+    $zip = new \ZipArchive();
+    if ($zip->open($archive) !== true) {
+      return false;
+    }
+
+    $prefix = $directory . "/";
+    $found = false;
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+      if (str_starts_with($zip->getNameIndex($i), $prefix)) {
+        $found = true;
+        break;
+      }
+    }
+
+    $zip->close();
+
+    return $found;
   }
 }

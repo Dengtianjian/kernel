@@ -184,7 +184,9 @@ class PackageCommand
   private function packageDiscuz($console, string $outputDirectory, string $kernelName): int
   {
     $sourceRoot = Path::kernel();
-    $staging = Path::join(sys_get_temp_dir(), "discuz_kernel_" . bin2hex(random_bytes(6)));
+    //* 应用中心要求 zip 顶层存在与 identifier 同名的目录
+    $stagingRoot = Path::join(sys_get_temp_dir(), "discuz_kernel_" . bin2hex(random_bytes(6)));
+    $staging = Path::join($stagingRoot, $kernelName);
     $output = Path::join($outputDirectory, $kernelName . ".zip");
 
     try {
@@ -204,14 +206,14 @@ class PackageCommand
 
       $zip = new Zip();
       $zip->exclude(self::IGNORE);
-      if (!$zip->zipDirectory($staging, $output)) {
+      if (!$zip->zipDirectory($stagingRoot, $output)) {
         throw new \RuntimeException("Failed to pack {$kernelName}: " . ($zip->lastError() ?? "unknown error"));
       }
     } catch (\Throwable $th) {
       $console->error($th->getMessage());
       return 1;
     } finally {
-      FileSystem::deleteDirectory($staging);
+      FileSystem::deleteDirectory($stagingRoot);
     }
 
     $console->success("Packed {$kernelName} -> {$output} (Discuz)");
