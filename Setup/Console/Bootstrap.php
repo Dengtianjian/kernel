@@ -9,8 +9,10 @@ use kernel\Commands\Make\MakeControllerCommand;
 use kernel\Commands\Make\MakeModelCommand;
 use kernel\Commands\Make\MakeMigrationCommand;
 use kernel\Commands\Make\MakeMiddlewareCommand;
+use kernel\Commands\InstallCommand;
 use kernel\Commands\MigrateCommand;
 use kernel\Commands\ScheduleRunCommand;
+use kernel\Commands\UninstallCommand;
 use kernel\Commands\PackageCommand;
 use kernel\Commands\UnpackCommand;
 
@@ -36,6 +38,8 @@ class Bootstrap extends AbilityBaseObject
       ["make:migration", MakeMigrationCommand::class, "Create a new migration file"],
       ["migrate", MigrateCommand::class, "Run pending migrations"],
       ["upgrade", MigrateCommand::class, "Apply pending migrations to the current version"],
+      ["install", InstallCommand::class, "Install the current application"],
+      ["uninstall", UninstallCommand::class, "Uninstall the current application"],
       ["schedule:run", ScheduleRunCommand::class, "Run scheduled tasks (Crons/)"],
       ["package", PackageCommand::class, "Package app and kernel into zip archives"],
       ["unpack", UnpackCommand::class, "Unpack app.zip and kernel.zip into directories"],

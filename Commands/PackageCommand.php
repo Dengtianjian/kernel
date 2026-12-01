@@ -47,7 +47,8 @@ class PackageCommand
         "/Discuz",
         "/oss",
         "/pay",
-        "discuz_plugin_gstudio_kernel.json"
+        "discuz_plugin_gstudio_kernel.json",
+        "cli"
       ],
       "manifests" => []
     ],
@@ -62,6 +63,7 @@ class PackageCommand
         "/Commands/UnpackCommand.php",
         "/Commands/Support/",
 
+        "/console",
         "/index.php",
         "/Routes/index.php",
         "/Controllers/Main/IndexController.php",
@@ -116,7 +118,8 @@ class PackageCommand
    * @var array<int,string>
    */
   const APP_IGNORE = [
-    "composer.json"
+    "composer.json",
+    "console"
   ];
 
   /**

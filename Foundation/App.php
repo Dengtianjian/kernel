@@ -35,7 +35,7 @@ use kernel\Foundation\Runtime\Runtime;
  * @method Router     router()     路由表与路由匹配（请求级）
  * @method Lifecycle  lifeCycle()  生命周期钩子（请求级）
  * @method Middleware middleware() 中间件链（应用级）
- * @method ConfigProvider     config()     本应用配置（应用级）
+ * @method Config     config()     本应用配置（应用级）
  * @method AppRuntime runtime()    本应用运行时（应用级，延迟构建）
  * @method Deployment deployment() 本应用部署（应用级，延迟构建）
  *
