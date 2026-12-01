@@ -3,6 +3,8 @@
 namespace kernel\Discuz\Runtime;
 
 use kernel\Foundation\Application\Application;
+use kernel\Foundation\Database\RDB\Drivers\Connections;
+use kernel\Foundation\Database\RDB\Drivers\Mysqli\MysqliDriver;
 use kernel\Foundation\FileSystem\FileSystem;
 use kernel\Foundation\FileSystem\Path;
 use kernel\Foundation\Runtime\AppRuntime;
@@ -170,13 +172,18 @@ class DiscuzRuntime
   }
 
   /**
-   * 启动前写入请求 URI
+   * 启动前准备：注册 Discuz 数据库连接、写入请求 URI
+   *
+   * 后台安装/升级/卸载脚本只构造 App、不跑应用 Bootstrap，因此这里统一把
+   * Discuz 已建好的 mysqli 连接桥接进内核 RDB。
    *
    * @param Application $app 应用实例
    * @return void
    */
   public function prepareApplication(Application $app): void
   {
+    $this->prepareDatabase();
+
     if (!Runtime::isWeb()) {
       return;
     }
@@ -187,5 +194,29 @@ class DiscuzRuntime
     }
 
     $app->request()->uri($uri);
+  }
+
+  /**
+   * 用 Discuz 已有连接注册内核数据库驱动
+   *
+   * @return void
+   */
+  protected function prepareDatabase(): void
+  {
+    if (!empty(Connections::getDrivers()) || !class_exists("DB")) {
+      return;
+    }
+
+    try {
+      $curlink = \DB::object()->curlink ?? null;
+    } catch (\Throwable $th) {
+      return;
+    }
+
+    if (!$curlink instanceof \mysqli) {
+      return;
+    }
+
+    Connections::addDriver(new MysqliDriver($curlink), "default", true);
   }
 }

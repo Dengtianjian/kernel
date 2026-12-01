@@ -2,7 +2,6 @@
 
 namespace kernel\Commands;
 
-use kernel\Discuz\Foundation\DiscuzCliDatabase;
 use kernel\Foundation\Deployment\Deployment;
 use kernel\Foundation\Runtime\Runtime;
 
@@ -24,8 +23,6 @@ class InstallCommand
    */
   public function handle($console, $args, $options): int
   {
-    DiscuzCliDatabase::bootstrap();
-
     $appId = Runtime::normalizeAppId($console->appId());
 
     try {

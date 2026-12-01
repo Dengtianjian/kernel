@@ -1,0 +1,18 @@
+#!/usr/bin/env php
+<?php
+
+use kernel\Discuz\Foundation\DiscuzCliApplication;
+use kernel\Foundation\Console\Console;
+use kernel\Setup\Console\Bootstrap;
+
+if (php_sapi_name() !== "cli") {
+  exit("Access Denied");
+}
+
+require_once __DIR__ . "/Discuz/Foundation/DiscuzCliApplication.php";
+DiscuzCliApplication::bootstrap(dirname(__DIR__, 3));
+
+require_once __DIR__ . "/Discuz/Foundation/DiscuzAutoload.php";
+
+$console = new Console(Bootstrap::class, "kernel");
+$console->run();
