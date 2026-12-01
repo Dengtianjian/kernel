@@ -4,6 +4,7 @@ namespace kernel\Commands;
 
 use kernel\Foundation\FileSystem\Path;
 use kernel\Foundation\FileSystem\Zip;
+use kernel\Foundation\Runtime\Runtime;
 
 /**
  * 解包命令（基础插件内置）：将应用与内核的 zip 解压回对应目录
@@ -14,9 +15,9 @@ use kernel\Foundation\FileSystem\Zip;
  *   php kernel/console unpack app kernel      # 同时指定应用名与内核名
  *   php kernel/console unpack --app=app --kernel=kernel
  *
- * - 应用名默认取 `$console->appId()`，内核名默认取 `$console->kernelId()`（默认 "kernel"）
+ * - 应用名默认取 `$console->appId()`，再解析为实际应用目录；内核名默认取内核实际目录名
  * - 两者均可由位置参数（[app] [kernel]）或选项（--app / --kernel）覆盖
- * - 读取项目根下的 {app}.zip / {kernel}.zip，解压到 {app} / {kernel} 目录
+ * - 读取项目根 `.package/` 下的 {app}.zip / {kernel}.zip，解压到 {app} / {kernel} 目录
  * - 归档文件不存在时跳过该目标并告警，不中断其余目标
  */
 class UnpackCommand
@@ -42,15 +43,15 @@ class UnpackCommand
       return 1;
     }
 
-    //* 应用名：位置参数 > --app 选项 > $console->appId()
-    $appName = trim((string) ($args[0] ?? $options["app"] ?? $console->appId()));
-    //* 内核名：位置参数 > --kernel 选项 > $console->kernelId()（默认 kernel）
-    $kernelName = trim((string) ($args[1] ?? $options["kernel"] ?? ($console->kernelId() ?: "kernel")));
-
-    if ($appName === "") {
+    //* 应用名：位置参数 > --app 选项 > $console->appId()；再解析为实际目录名
+    $appId = Runtime::normalizeAppId(trim((string) ($args[0] ?? $options["app"] ?? $console->appId())));
+    if ($appId === "") {
       $console->error("Cannot determine application name. Pass it as an argument: unpack <app> [kernel]");
       return 1;
     }
+    $appName = Runtime::for($appId)->appDirectory();
+    //* 内核名默认取内核实际目录名
+    $kernelName = trim((string) ($args[1] ?? $options["kernel"] ?? basename(Path::kernel())));
     if ($appName === $kernelName) {
       $console->error("Application and kernel resolve to the same name \"{$appName}\"; pass the application name explicitly (e.g. unpack app).");
       return 1;
@@ -65,7 +66,7 @@ class UnpackCommand
 
     $failed = false;
     foreach ($targets as $file => $dir) {
-      $source = $project . "/" . $file;
+      $source = Path::join($project, ".package", $file);
       $dest = $project . "/" . $dir;
 
       if (!is_file($source)) {

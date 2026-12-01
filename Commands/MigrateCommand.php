@@ -15,12 +15,11 @@ use kernel\Foundation\Runtime\Runtime;
  *
  * 命令名 migrate 在 Setup/Console/Bootstrap 中注册（Console::addCommand）。
  *
- * 用法：
- *   php kernel/console migrate
- *   php kernel/console migrate --app=myapp
- *   php kernel/console migrate --to=1.3.3
+ * 用法（在目标应用的 console 下执行）：
+ *   php {appDirectory}/console migrate
+ *   php {appDirectory}/console migrate --to=1.3.3
  *
- * 执行应用 `Deployment/Migrations` 下尚未记录的迁移；首次没有记录文件时，
+ * 执行本应用 `Deployment/Migrations` 下尚未记录的迁移；首次没有记录文件时，
  * 按当前版本建立基线（Discuz 读插件设置，独立部署读 .version，最后回退 manifest）。
  */
 class MigrateCommand
@@ -30,7 +29,7 @@ class MigrateCommand
    *
    * @param \kernel\Foundation\Console\Console $console 控制台实例
    * @param array $args 位置参数（未使用）
-   * @param array $options 选项参数：app 目标应用、to 目标版本
+   * @param array $options 选项参数：to 目标版本
    * @return integer 退出码，0 表示成功
    */
   public function handle($console, $args, $options): int
@@ -42,7 +41,7 @@ class MigrateCommand
       RuntimeBootstrap::register();
     }
 
-    $appId = Runtime::normalizeAppId(trim((string) ($options["app"] ?? $console->appId())));
+    $appId = Runtime::normalizeAppId($console->appId());
     if ($appId === "" || !preg_match("/^[A-Za-z][A-Za-z0-9_]*$/", $appId)) {
       $console->error("App id \"{$appId}\" is invalid.");
       return 1;
@@ -158,5 +157,4 @@ class MigrateCommand
     //* 目标运行时是 PHP 8.0，8.4 的隐式 nullable 等弃用提示不阻断迁移
     error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
   }
-
-  }
+}

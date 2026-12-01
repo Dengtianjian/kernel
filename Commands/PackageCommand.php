@@ -6,6 +6,7 @@ use kernel\Commands\Support\DiscuzReleaseBuilder;
 use kernel\Foundation\FileSystem\FileSystem;
 use kernel\Foundation\FileSystem\Path;
 use kernel\Foundation\FileSystem\Zip;
+use kernel\Foundation\Runtime\Runtime;
 
 /**
  * 打包命令（基础插件内置）：将业务应用与内核目录分别打包为 zip
@@ -16,14 +17,14 @@ use kernel\Foundation\FileSystem\Zip;
  *   php kernel/console package app kernel      # 同时指定应用名与内核名
  *   php kernel/console package --app=app --kernel=kernel
  *
- * - 应用名默认取 `$console->appId()`（业务应用目录名，如 app）
- * - 内核名默认取 `$console->kernelId()`（内核目录名，默认 "kernel"）
+ * - 应用名默认取 `$console->appId()`，再解析为实际应用目录（Discuz 下带 gstudio_ 前缀）
+ * - 内核名默认取内核实际目录名
  * - 两者均可由位置参数（[app] [kernel]）或选项（--app / --kernel）覆盖
  * - `--profile`：打包形态（默认 `x5`）。`x5` = Discuz! X5.0 插件版（manifest version
  *   自动声明为 X5.0）；`framework` = 纯框架版（剔除 Discuz/ 与 X5 品类适配目录 oss/、pay/
  *   及两份插件 manifest，version 独立管理）；`discuz` = Discuz 裁剪版，只打包 kernel，
  *   并按内置排除清单排除文件
- * - 输出到项目根：{app}.zip / {kernel}.zip；打包前删除旧 zip
+ * - 输出到项目根 `.package/`：`.package/{app}.zip` / `.package/{kernel}.zip`；打包前删除旧 zip
  * - 按内置忽略名单排除 .git、vendor、Data、Storage、Secrets 等
  */
 class PackageCommand
@@ -136,6 +137,11 @@ class PackageCommand
       return 1;
     }
 
+    $outputDirectory = $this->prepareOutputDirectory($project, $console);
+    if ($outputDirectory === null) {
+      return 1;
+    }
+
     //* 打包形态：--profile=x5（默认）/ framework / discuz
     $profile = strtolower((string) ($options["profile"] ?? "x5"));
     if (!isset(self::PROFILES[$profile])) {
@@ -150,18 +156,18 @@ class PackageCommand
         $kernelName = basename(Path::kernel());
       }
 
-      return $this->packageDiscuz($console, $project, $kernelName);
+      return $this->packageDiscuz($console, $outputDirectory, $kernelName);
     }
 
-    //* 应用名：位置参数 > --app 选项 > $console->appId()
-    $appName = trim((string) ($args[0] ?? $options["app"] ?? $console->appId()));
-    //* 内核名：位置参数 > --kernel 选项 > $console->kernelId()（默认 kernel）
-    $kernelName = trim((string) ($args[1] ?? $options["kernel"] ?? ($console->kernelId() ?: "kernel")));
-
-    if ($appName === "") {
+    //* 应用名：位置参数 > --app 选项 > $console->appId()；再解析为实际目录名
+    $appId = Runtime::normalizeAppId(trim((string) ($args[0] ?? $options["app"] ?? $console->appId())));
+    if ($appId === "") {
       $console->error("Cannot determine application name. Pass it as an argument: package <app> [kernel]");
       return 1;
     }
+    $appName = Runtime::for($appId)->appDirectory();
+    //* 内核名默认取内核实际目录名
+    $kernelName = trim((string) ($args[1] ?? $options["kernel"] ?? basename(Path::kernel())));
     if ($appName === $kernelName) {
       $console->error("Application and kernel resolve to the same name \"{$appName}\"; pass the application name explicitly (e.g. package app).");
       return 1;
@@ -174,14 +180,14 @@ class PackageCommand
     $zip->exclude(array_merge(self::IGNORE, $profileIgnore));
 
     $targets = [
-      $appName    => $appName . ".zip",
+      $appName => $appName . ".zip",
       $kernelName => $kernelName . ".zip",
     ];
 
     $failed = false;
     foreach ($targets as $dir => $out) {
       $source = $project . "/" . $dir;
-      $output = $project . "/" . $out;
+      $output = Path::join($outputDirectory, $out);
 
       if (!is_dir($source)) {
         $console->warning("Skip: directory not found: {$source}");
@@ -208,7 +214,7 @@ class PackageCommand
       }
 
       if ($zip->zipDirectory($source, $output)) {
-        $console->success("Packed {$dir} -> {$out} (profile: {$profile})");
+        $console->success("Packed {$dir} -> .package/{$out} (profile: {$profile})");
       } else {
         $console->error("Failed to pack {$dir}: " . ($zip->lastError() ?? "unknown error"));
         $failed = true;
@@ -222,15 +228,15 @@ class PackageCommand
    * 打包 Discuz 裁剪版 kernel
    *
    * @param \kernel\Foundation\Console\Console $console 控制台
-   * @param string $project 项目根
+   * @param string $outputDirectory 输出目录
    * @param string $kernelName 输出 zip 名称
    * @return integer 退出码
    */
-  private function packageDiscuz($console, string $project, string $kernelName): int
+  private function packageDiscuz($console, string $outputDirectory, string $kernelName): int
   {
     $sourceRoot = Path::kernel();
     $staging = Path::join(sys_get_temp_dir(), "discuz_kernel_" . bin2hex(random_bytes(6)));
-    $output = Path::join($project, $kernelName . ".zip");
+    $output = Path::join($outputDirectory, $kernelName . ".zip");
 
     try {
       $builder = new DiscuzReleaseBuilder(
@@ -259,9 +265,27 @@ class PackageCommand
       FileSystem::deleteDirectory($staging);
     }
 
-    $console->success("Packed {$kernelName} -> {$kernelName}.zip (profile: discuz)");
+    $console->success("Packed {$kernelName} -> .package/{$kernelName}.zip (profile: discuz)");
     $console->info("Files: {$stats["files"]}, directories: {$stats["directories"]}, skipped: {$stats["skipped"]}");
     return 0;
+  }
+
+  /**
+   * 准备输出目录
+   *
+   * @param string $project 项目根
+   * @param \kernel\Foundation\Console\Console $console 控制台
+   * @return string|null
+   */
+  private function prepareOutputDirectory(string $project, $console): ?string
+  {
+    $directory = Path::join($project, ".package");
+    if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+      $console->error("Cannot create output directory: {$directory}");
+      return null;
+    }
+
+    return $directory;
   }
 
   /**

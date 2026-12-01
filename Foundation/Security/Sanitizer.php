@@ -230,7 +230,7 @@ class Sanitizer
    * 用法示例：
    * ```php
    * // 相对路径：拼到根下后仍在根内 → 通过
-   * Sanitizer::pathWithin('community/post/images', '/data/storage');
+   * Sanitizer::pathWithin('uploads/post/images', '/data/storage');
    *
    * // 绝对路径：显式放行后仍必须在根内 → 通过
    * Sanitizer::pathWithin('/data/storage/avatar/a.png', '/data/storage', true);

@@ -11,10 +11,9 @@ use kernel\Foundation\Runtime\Runtime;
  * 命令名 make:migration 在 Setup/Console/Bootstrap 中注册（Console::addCommand）。
  *
  * 用法：
- *   php kernel/console make:migration create_users
- *   php kernel/console make:migration add_avatar --version=1.3.3
- *   php kernel/console make:migration seed_roles --app=myapp
- *   php kernel/console make:migration create_users --force
+ *   php {appDirectory}/console make:migration create_users
+ *   php {appDirectory}/console make:migration add_avatar --version=1.3.3
+ *   php {appDirectory}/console make:migration create_users --force
  *
  * 文件写入 `{应用根目录}/Deployment/Migrations/{时间戳}_{名称}.php`，
  * version() 默认取插件 manifest 的版本，可用 --version 覆盖。
@@ -26,7 +25,7 @@ class MakeMigrationCommand
    *
    * @param \kernel\Foundation\Console\Console $console 控制台实例
    * @param array $args 位置参数：[0] 迁移名称（如 "create_users" 或 "CreateUsers"）
-   * @param array $options 选项参数：app 目标应用、version 迁移版本、force 是否覆盖
+   * @param array $options 选项参数：version 迁移版本、force 是否覆盖
    * @return integer 退出码，0 表示成功
    */
   public function handle($console, $args, $options): int
@@ -38,7 +37,7 @@ class MakeMigrationCommand
       return 1;
     }
 
-    $appId = Runtime::normalizeAppId(trim((string) ($options["app"] ?? $console->appId())));
+    $appId = Runtime::normalizeAppId($console->appId());
     if ($appId === "" || !preg_match("/^[A-Za-z][A-Za-z0-9_]*$/", $appId)) {
       $console->error("App id \"{$appId}\" is invalid.");
       return 1;
