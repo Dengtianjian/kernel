@@ -3,6 +3,7 @@
 namespace kernel\Crons;
 
 use kernel\Foundation\Crontab\Cron;
+use kernel\Foundation\Application\Applications;
 use kernel\Modules\Auth\Auth;
 
 /**
@@ -34,6 +35,12 @@ class ClearExpiredTokensCron extends Cron
    */
   public function handle()
   {
+    //* kernel 等未装配 auth 的应用没有 logins 表，跳过
+    $app = Applications::current();
+    if ($app === null || !$app->has("auth")) {
+      return;
+    }
+
     Auth::deleteExpiredTokens();
   }
 }

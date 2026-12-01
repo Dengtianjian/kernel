@@ -136,7 +136,7 @@ class Serializer
           }
         } else if ($RuleItem === "serialize") {
           if (isset($Data[$FieldName]) && is_string($Data[$FieldName]) && !empty($Data[$FieldName])) {
-            $Data[$FieldName] = unserialize($Data[$FieldName]) ?: [];
+            $Data[$FieldName] = unserialize($Data[$FieldName], ["allowed_classes" => false]) ?: [];
           } else {
             $Data[$FieldName] = [];
           }

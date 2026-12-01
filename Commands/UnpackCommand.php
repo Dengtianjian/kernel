@@ -17,7 +17,7 @@ use kernel\Foundation\Runtime\Runtime;
  *
  * - 应用名默认取 `$console->appId()`，再解析为实际应用目录；内核名默认取内核实际目录名
  * - 两者均可由位置参数（[app] [kernel]）或选项（--app / --kernel）覆盖
- * - 读取项目根 `.package/` 下的 {app}.zip / {kernel}.zip，解压到 {app} / {kernel} 目录
+ * - 读取应用根父目录 `.package/`（Discuz: `source/plugin/.package`，独立部署: 项目根 `.package`）下的 {app}.zip / {kernel}.zip，解压回同级 {app} / {kernel} 目录
  * - 归档文件不存在时跳过该目标并告警，不中断其余目标
  */
 class UnpackCommand
@@ -59,7 +59,9 @@ class UnpackCommand
     }
 
     $zip = new Zip();
-    $packageDirectory = Path::join($project, ".package");
+    $appRoot = Path::root();
+    $deployBase = $appRoot === null ? $project : dirname($appRoot);
+    $packageDirectory = Path::join($deployBase, ".package");
 
     $failed = false;
     foreach ([$appId, $kernelId] as $id) {
@@ -71,10 +73,10 @@ class UnpackCommand
 
       //* 归档名决定解包目录：gstudio_x.zip → gstudio_x，x.zip → x
       $dir = pathinfo($source, PATHINFO_FILENAME);
-      $dest = $project . "/" . $dir;
+      $dest = Path::join($deployBase, $dir);
 
       if ($zip->unzip($source, $dest)) {
-        $console->success("Unpacked {$dir}.zip -> {$dir}");
+        $console->success("Unpacked {$dir}.zip -> {$dest}");
       } else {
         $console->error("Failed to unpack {$dir}.zip: " . ($zip->lastError() ?? "unknown error"));
         $failed = true;

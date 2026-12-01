@@ -22,7 +22,7 @@ use kernel\Foundation\Runtime\Runtime;
  * - 两者均可由位置参数（[app] [kernel]）或选项（--app / --kernel）覆盖
  * - 打包形态按环境自动判断：Discuz 下业务应用用全量规则、kernel 用裁剪规则；
  *   独立部署打应用与内核，剔除 Discuz/ 与 X5 品类适配目录 oss/、pay/ 及插件 manifest
- * - 输出到项目根 `.package/`：Discuz 形态为 `gstudio_{app}.zip` / `gstudio_{kernel}.zip`，
+ * - 输出到应用根父目录 `.package/`（Discuz: `source/plugin/.package`，独立部署: 项目根 `.package`）：Discuz 形态为 `gstudio_{app}.zip` / `gstudio_{kernel}.zip`，
  *   独立部署形态为 `{app}.zip` / `{kernel}.zip`；打包前删除旧 zip
  * - 按内置忽略名单排除 .git、vendor、Data、Storage、Secrets 等
  */
@@ -217,7 +217,7 @@ class PackageCommand
       FileSystem::deleteDirectory($staging);
     }
 
-    $console->success("Packed {$kernelName} -> .package/{$kernelName}.zip (Discuz)");
+    $console->success("Packed {$kernelName} -> {$output} (Discuz)");
     $console->info("Files: {$stats["files"]}, directories: {$stats["directories"]}, skipped: {$stats["skipped"]}");
     return 0;
   }
@@ -318,7 +318,7 @@ class PackageCommand
       return 1;
     }
 
-    $console->success("Packed {$directory} -> .package/{$archiveName}.zip");
+    $console->success("Packed {$directory} -> {$output}");
     return 0;
   }
 
@@ -331,7 +331,9 @@ class PackageCommand
    */
   private function prepareOutputDirectory(string $project, $console): ?string
   {
-    $directory = Path::join($project, ".package");
+    $appRoot = Path::root();
+    $packageBase = $appRoot === null ? $project : dirname($appRoot);
+    $directory = Path::join($packageBase, ".package");
     if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
       $console->error("Cannot create output directory: {$directory}");
       return null;

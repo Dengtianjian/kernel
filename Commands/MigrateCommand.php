@@ -49,8 +49,9 @@ class MigrateCommand
 
     $migrationsDir = Path::join($root, "Deployment", "Migrations");
     if (!is_dir($migrationsDir)) {
-      $console->error("Migration directory not found: {$migrationsDir}");
-      return 1;
+      //* kernel 等基础插件没有迁移目录，按“无待执行迁移”处理
+      $console->success("Nothing to migrate.");
+      return 0;
     }
 
     $to = trim((string) ($options["to"] ?? ""));

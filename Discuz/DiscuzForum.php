@@ -14,9 +14,16 @@ class DiscuzForum extends BaseObject
     include_once libfile('function/discuzcode');
 
     $forumIds = is_array($forumId) ? $forumId : [$forumId];
+    $forumIds = array_values(array_unique(array_filter(array_map("intval", $forumIds), function ($id) {
+      return $id > 0;
+    })));
+    if (!$forumIds) {
+      return [];
+    }
 
     $adminid = $_G['adminid'];
-    $Forums = \DB::fetch_all("SELECT ff.*, f.* FROM %t f LEFT JOIN %t ff ON ff.fid=f.fid WHERE f.fid IN(%n)", array("forum_forum", 'forum_forumfield', $forumIds));
+    $placeholders = implode(",", array_fill(0, count($forumIds), "%d"));
+    $Forums = \DB::fetch_all("SELECT ff.*, f.* FROM %t f LEFT JOIN %t ff ON ff.fid=f.fid WHERE f.fid IN({$placeholders})", array_merge(["forum_forum", 'forum_forumfield'], $forumIds));
 
     foreach ($Forums as &$Forum) {
       if ($_G['uid']) {

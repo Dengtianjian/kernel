@@ -9,7 +9,7 @@
       "description": "Discuz 基础功能插件（非业务插件）：为业务插件提供控制器 / 模型 / 中间件 / 路由 / 数据库 / 存储 / 认证等基础组件，自身不包含业务功能。",
       "datatables": "",
       "directory": "gstudio_kernel/",
-      "copyright": "COOOCC",
+      "copyright": "Tianjian",
       "version": "0.6.0",
       "__modules": []
     },

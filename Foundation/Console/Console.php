@@ -72,7 +72,8 @@ class Console extends App
     //* 装配传 null：CLI 的异常处理器要在装配之前就位（见构造末尾的 assemble）
     parent::__construct(null, $AppId, $KernelId);
 
-    $this->argv = isset($GLOBALS['argv']) ? array_slice($GLOBALS['argv'], 1) : [];
+    $argv = $GLOBALS['argv'] ?? $_SERVER['argv'] ?? [];
+    $this->argv = array_slice($argv, 1);
 
     //* Applications::current() 在父类 App 构造时已注册当前实例
 
