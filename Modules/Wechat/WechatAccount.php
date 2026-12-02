@@ -20,11 +20,33 @@ use kernel\Foundation\Object\AbilityBaseObject;
  * $account = new WechatAccount($appId, $appSecret);
  * $account->appId();        // 读取 AppId
  * $account->appSecret();    // 读取 AppSecret
+ * $account->setMessageConfig(WechatAccount::MESSAGE_MODE_ENCRYPTED, $token, $encodingAESKey);
  * $account->accessToken();  // 获取（必要时自动刷新）access_token
  * ```
  */
 class WechatAccount extends AbilityBaseObject
 {
+  /**
+   * 消息推送加密方式：明文模式
+   *
+   * @var string
+   */
+  const MESSAGE_MODE_PLAINTEXT = "plaintext";
+  /**
+   * 消息推送加密方式：兼容模式（明文、密文都接受）
+   *
+   * 微信后台选“兼容模式”时使用：已加密的报文走 msg_signature + 解密，
+   * 未加密的报文走 signature，便于调试期间两种报文共存。
+   *
+   * @var string
+   */
+  const MESSAGE_MODE_COMPATIBLE = "compatible";
+  /**
+   * 消息推送加密方式：安全模式（仅密文）
+   *
+   * @var string
+   */
+  const MESSAGE_MODE_ENCRYPTED = "encrypted";
   /**
    * 第三方平台 AppId（公众号/小程序等）
    *
@@ -37,6 +59,24 @@ class WechatAccount extends AbilityBaseObject
    * @var string|null
    */
   protected $appSecret = null;
+  /**
+   * 消息推送加密方式，默认明文
+   *
+   * @var string
+   */
+  protected $messageEncryptMode = self::MESSAGE_MODE_PLAINTEXT;
+  /**
+   * 消息推送 Token
+   *
+   * @var string|null
+   */
+  protected $messageToken = null;
+  /**
+   * 消息推送 EncodingAESKey，密文模式使用
+   *
+   * @var string|null
+   */
+  protected $messageEncodingAESKey = null;
   /**
    * access_token 提供者（惰性实例化，携带本账号的 AppId/AppSecret）
    *
@@ -101,6 +141,53 @@ class WechatAccount extends AbilityBaseObject
     }
 
     return $this->appSecret;
+  }
+  /**
+   * 统一设置消息推送配置
+   *
+   * ```php
+   * $account->setMessageConfig(WechatAccount::MESSAGE_MODE_ENCRYPTED, $token, $encodingAESKey);
+   * ```
+   *
+   * @param string $mode 加密方式，取值见 MESSAGE_MODE_* 常量
+   * @param string $token 消息推送 Token
+   * @param string|null $encodingAESKey EncodingAESKey，明文模式可为空
+   * @return $this
+   */
+  public function setMessageConfig($mode, $token, $encodingAESKey = null)
+  {
+    $this->messageEncryptMode = $mode;
+    $this->messageToken = $token;
+    $this->messageEncodingAESKey = $encodingAESKey;
+
+    return $this;
+  }
+  /**
+   * 获取消息推送加密方式
+   *
+   * @return string MESSAGE_MODE_PLAINTEXT、MESSAGE_MODE_COMPATIBLE 或 MESSAGE_MODE_ENCRYPTED
+   */
+  public function messageEncryptMode()
+  {
+    return $this->messageEncryptMode;
+  }
+  /**
+   * 获取消息推送 Token
+   *
+   * @return string|null
+   */
+  public function messageToken()
+  {
+    return $this->messageToken;
+  }
+  /**
+   * 获取消息推送 EncodingAESKey
+   *
+   * @return string|null
+   */
+  public function messageEncodingAESKey()
+  {
+    return $this->messageEncodingAESKey;
   }
   /**
    * 获取本账号的 access_token
