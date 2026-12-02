@@ -275,13 +275,18 @@ class PackageCommand
    */
   private function resolveDirectory(string $project, string $id): string
   {
+    $directory = Path::dir($id);
+    if ($directory !== null && is_dir(Path::join($project, $directory))) {
+      return $directory;
+    }
+
     foreach ([$id, "gstudio_" . $id] as $candidate) {
       if (is_dir(Path::join($project, $candidate))) {
         return $candidate;
       }
     }
 
-    return Runtime::for($id)->appDirectory();
+    return $directory ?? Runtime::for($id)->appDirectory();
   }
 
   /**
