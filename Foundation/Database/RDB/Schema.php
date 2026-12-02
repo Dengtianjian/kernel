@@ -93,6 +93,11 @@ class Schema
    */
   private $unique = false;
   /**
+   * 唯一索引名称，null 时自动生成为 uk_{字段名}
+   * @var string|null
+   */
+  private $uniqueName = null;
+  /**
    * 是否主键
    * @var bool
    */
@@ -435,11 +440,14 @@ class Schema
   }
   /**
    * 唯一索引
+   *
+   * @param string|null $name 索引名称，默认自动生成 uk_{字段名}；同名多列组成联合唯一索引
    * @return $this
    */
-  function unique()
+  function unique($name = null)
   {
     $this->unique = true;
+    $this->uniqueName = $name;
     return $this;
   }
   /**
@@ -453,7 +461,7 @@ class Schema
   }
   /**
    * 普通索引
-   * @param string|null $name 索引名称，默认自动生成 idx_{字段名}
+   * @param string|null $name 索引名称，默认自动生成 idx_{字段名}；同名多列组成联合索引
    * @return $this
    */
   function index($name = null)
@@ -504,6 +512,14 @@ class Schema
   function isIndex()
   {
     return $this->index;
+  }
+  /**
+   * 获取唯一索引名称（未自定义时自动生成 uk_{字段名}）
+   * @return string
+   */
+  function getUniqueName()
+  {
+    return $this->uniqueName ?: "uk_{$this->name}";
   }
   /**
    * 获取索引名称（未自定义时自动生成 idx_{字段名}）
@@ -698,7 +714,7 @@ class Schema
         $primaryKeys[] = $col->getName();
       }
       if ($col->isUnique() && !$col->isPrimary() && !$col->isAutoIncrement()) {
-        $uniqueKeys[] = $col->getName();
+        $uniqueKeys[] = $col;
       }
       if ($col->isIndex() && !$col->isPrimary() && !$col->isAutoIncrement() && !$col->isUnique()) {
         $indexKeys[] = $col;
@@ -716,12 +732,12 @@ class Schema
       }, $primaryKeys)) . ')';
     }
     // UNIQUE KEY
-    foreach ($uniqueKeys as $uk) {
-      $colSQLs[] = "UNIQUE KEY `uk_{$uk}` (`{$uk}`)";
+    foreach (self::groupIndexes($uniqueKeys, "getUniqueName") as $name => $cols) {
+      $colSQLs[] = "UNIQUE KEY `{$name}` (" . self::quoteColumns($cols) . ")";
     }
     // INDEX KEY
-    foreach ($indexKeys as $col) {
-      $colSQLs[] = "INDEX `{$col->getIndexName()}` (`{$col->getName()}`)";
+    foreach (self::groupIndexes($indexKeys, "getIndexName") as $name => $cols) {
+      $colSQLs[] = "INDEX `{$name}` (" . self::quoteColumns($cols) . ")";
     }
 
     $tableOptions = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
@@ -730,5 +746,34 @@ class Schema
     }
 
     return "CREATE TABLE IF NOT EXISTS `{$tableName}` (\n  " . implode(",\n  ", $colSQLs) . "\n) {$tableOptions};";
+  }
+
+  /**
+   * 按索引名归组，同名多列组成联合索引
+   *
+   * @param Schema[] $columns 索引字段
+   * @param string $nameGetter 取索引名的方法名
+   * @return array<string,string[]>
+   */
+  private static function groupIndexes(array $columns, $nameGetter)
+  {
+    $groups = [];
+    foreach ($columns as $col) {
+      $groups[$col->$nameGetter()][] = $col->getName();
+    }
+    return $groups;
+  }
+
+  /**
+   * 生成带反引号的字段列表
+   *
+   * @param string[] $columns 字段名
+   * @return string
+   */
+  private static function quoteColumns(array $columns)
+  {
+    return implode(', ', array_map(function ($column) {
+      return "`{$column}`";
+    }, $columns));
   }
 }
