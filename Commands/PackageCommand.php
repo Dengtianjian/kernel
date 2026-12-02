@@ -160,7 +160,7 @@ class PackageCommand
 
     //* 业务 console：Discuz 打应用 + 裁剪 kernel；独立部署打应用 + 内核
     if ($this->isDiscuzLayout()) {
-      $failed = $this->packageApplication($console, $project, $outputDirectory, $appId, $this->packageName($appId, "discuz"), self::APP_IGNORE);
+      $failed = $this->packageApplication($console, $project, $outputDirectory, $appId, $this->packageName($appId, "discuz"), self::APP_IGNORE, true);
       $failed |= $this->packageDiscuz($console, $outputDirectory, $this->packageName($kernelId, "discuz"));
 
       return $failed ? 1 : 0;
@@ -293,9 +293,10 @@ class PackageCommand
    * @param string $id 项目名
    * @param string $archiveName 归档名（不含 .zip）
    * @param string[] $profileIgnore 形态追加忽略名单
+   * @param bool $wrapDirectory 是否在 zip 顶层包一层与归档同名的目录（应用中心要求）
    * @return integer 退出码
    */
-  private function packageApplication($console, string $project, string $outputDirectory, string $id, string $archiveName, array $profileIgnore): int
+  private function packageApplication($console, string $project, string $outputDirectory, string $id, string $archiveName, array $profileIgnore, bool $wrapDirectory = false): int
   {
     $directory = $this->resolveDirectory($project, $id);
     $source = Path::join($project, $directory);
@@ -310,14 +311,45 @@ class PackageCommand
       return 1;
     }
 
-    $zip = new Zip();
-    $zip->exclude(array_merge(self::IGNORE, $profileIgnore));
-    if (!$zip->zipDirectory($source, $output)) {
-      $console->error("Failed to pack {$directory}: " . ($zip->lastError() ?? "unknown error"));
+    if (!$wrapDirectory) {
+      $zip = new Zip();
+      $zip->exclude(array_merge(self::IGNORE, $profileIgnore));
+      if (!$zip->zipDirectory($source, $output)) {
+        $console->error("Failed to pack {$directory}: " . ($zip->lastError() ?? "unknown error"));
+        return 1;
+      }
+
+      $console->success("Packed {$directory} -> {$output}");
+      return 0;
+    }
+
+    //* 应用中心要求 zip 顶层存在与 identifier 同名的目录
+    $stagingRoot = Path::join(sys_get_temp_dir(), "discuz_app_" . bin2hex(random_bytes(6)));
+    $staging = Path::join($stagingRoot, $archiveName);
+
+    try {
+      $builder = new DiscuzReleaseBuilder(
+        $source,
+        $staging,
+        array_merge(self::IGNORE, $profileIgnore),
+        false
+      );
+      $stats = $builder->build();
+
+      $zip = new Zip();
+      $zip->exclude(array_merge(self::IGNORE, $profileIgnore));
+      if (!$zip->zipDirectory($stagingRoot, $output)) {
+        throw new \RuntimeException("Failed to pack {$directory}: " . ($zip->lastError() ?? "unknown error"));
+      }
+    } catch (\Throwable $th) {
+      $console->error($th->getMessage());
       return 1;
+    } finally {
+      FileSystem::deleteDirectory($stagingRoot);
     }
 
     $console->success("Packed {$directory} -> {$output}");
+    $console->info("Files: {$stats["files"]}, directories: {$stats["directories"]}, skipped: {$stats["skipped"]}");
     return 0;
   }
 
