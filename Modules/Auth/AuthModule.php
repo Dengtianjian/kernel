@@ -2,6 +2,7 @@
 
 namespace kernel\Modules\Auth;
 
+use kernel\Foundation\Data\Arr;
 use kernel\Foundation\Object\AbilityBaseObject;
 use kernel\Foundation\Runtime\Runtime;
 
@@ -316,11 +317,20 @@ class AuthModule extends AbilityBaseObject
   /**
    * 当前登录用户数据（未登录为 null）
    *
+   * 不传 `$key` 返回完整用户数据；传入 `$key` 时按路径读取指定值，`/` 与 `.` 均可作为
+   * 分隔符，例如 `user("group/grouptitle")`、`user("group.grouptitle")`。
+   *
+   * @param string|null $key 键路径；null 返回完整用户数据
+   * @param mixed $default 路径不存在时的默认值
    * @return mixed
    */
-  public function user()
+  public function user($key = null, $default = null)
   {
-    return $this->user;
+    if ($key === null || $key === "") {
+      return $this->user;
+    }
+
+    return Arr::get($this->user, str_replace("/", ".", (string) $key), $default);
   }
 
   /**

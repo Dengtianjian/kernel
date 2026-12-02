@@ -45,7 +45,7 @@ use kernel\Foundation\Facade\Facade;
  * @method static static setTokenData(array|object|null $tokenData) 写入本次命中的 token 记录
  * @method static array|object|null tokenData() 本次命中的 token 记录
  * @method static static setUser(mixed $user) 写入当前登录用户数据
- * @method static mixed user() 当前登录用户数据
+ * @method static mixed user(string|null $key = null, mixed $default = null) 当前登录用户数据；传 key 可按 / 或 . 路径读取指定值
  * @method static static setUserId(string|int|null $userId) 写入当前登录用户 ID
  * @method static string|int|null userId() 当前登录用户 ID
  * @method static static setLogged(bool $logged) 写入登录状态
