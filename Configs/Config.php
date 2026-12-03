@@ -8,5 +8,5 @@ return [
    * 五层覆盖顺序：Config.php → development → local → production → release（后读覆盖先读）。
    */
   "mode" => "production", //* production development
-  "version" => "0.6.0.20261115.0849"
+  "version" => "0.6.1.20261203.1158"
 ];
