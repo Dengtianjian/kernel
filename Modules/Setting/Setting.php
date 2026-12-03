@@ -20,11 +20,12 @@ use kernel\Foundation\Facade\Facade;
  * 注意：
  * - {@see saveItems()} 与 {@see save()} 只更新**已存在**的设置项，不会新增；
  *   新键需先通过 {@see add()} 或部署种子写入。
- * - 写入成功后会同步刷新当前应用的 syscache。
+ * - 读取不依赖 Discuz syscache：只做请求内缓存，设置表被直接修改后下一次请求即可读到。
  *
  * @see SettingModule 具体实现：编解码、缓存、表访问
  *
  * @method static \kernel\Modules\Setting\SettingsModel model() 本应用的表访问入口
+ * @method static array all() 获取全部设置项（含敏感项，调用方负责权限控制）
  * @method static array items(string ...$names) 按名称批量读取设置项，返回 name => value；不传名称返回空数组
  * @method static mixed item(string $name) 读取单个设置项的值，不存在时返回 null
  * @method static bool exists(string $name) 判断设置项是否存在

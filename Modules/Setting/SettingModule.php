@@ -3,7 +3,6 @@
 namespace kernel\Modules\Setting;
 
 use kernel\Foundation\Object\AbilityBaseObject;
-use kernel\Foundation\Runtime\Runtime;
 
 /**
  * 设置服务
@@ -11,6 +10,9 @@ use kernel\Foundation\Runtime\Runtime;
  * 键值对设置项的读写入口：值经 serialize() 落库，读取时反序列化，
  * 并区分「字符串 false」与「布尔 false」。持久化交给同目录的 {@see SettingsModel}，
  * 本类只做编解码与字段维护（`updated_at`）。
+ *
+ * 缓存策略：只保留**请求内**缓存，不读写 Discuz syscache。直接改 settings 表后
+ * 下一次请求即可读到新值，不需要额外清缓存。
  *
  * 由 {@see \kernel\Modules\Setting\Setting} 绑定为应用单例：每个应用各自一份，
  * 因此「给哪个应用加设置」由容器决定，不靠全局状态推断。
@@ -25,20 +27,6 @@ class SettingModule extends AbilityBaseObject
    * @var array|null
    */
   protected $cachedItems = null;
-
-  /**
-   * syscache 缓存键
-   *
-   * 按应用隔离，避免多应用共用同一份设置缓存。
-   *
-   * @return string
-   */
-  private function cacheKey()
-  {
-    $appName = preg_replace("/[^A-Za-z0-9_]/", "_", (string) $this->app()->runtime()->appDirectory());
-
-    return "gstudio_settings_{$appName}";
-  }
 
   /**
    * 从数据库读出全部设置项并解码
@@ -56,10 +44,10 @@ class SettingModule extends AbilityBaseObject
   }
 
   /**
-   * 读取全部设置项（请求内缓存 → Discuz syscache → 数据库）
+   * 读取全部设置项（请求内缓存 → 数据库）
    *
-   * Discuz 环境命中 syscache 时不再查 settings 表；未命中回源一次并写回。
-   * 非 Discuz 环境只在本次请求内复用。
+   * 不使用 Discuz syscache：设置表被直接修改后，下一次请求即可读到新值；
+   * 同一请求内多次读取复用 $cachedItems，避免重复查库。
    *
    * @return array name => value
    */
@@ -69,37 +57,17 @@ class SettingModule extends AbilityBaseObject
       return $this->cachedItems;
     }
 
-    $isDiscuz = Runtime::isDiscuz();
-    $cacheKey = $this->cacheKey();
-    if ($isDiscuz && function_exists("loadcache") && function_exists("getglobal")) {
-      \loadcache($cacheKey);
-      $cached = \getglobal("cache/{$cacheKey}");
-      if (is_array($cached)) {
-        return $this->cachedItems = $cached;
-      }
-    }
-
-    $this->cachedItems = $this->queryAll();
-    if ($isDiscuz && function_exists("save_syscache")) {
-      \save_syscache($cacheKey, $this->cachedItems);
-    }
-
-    return $this->cachedItems;
+    return $this->cachedItems = $this->queryAll();
   }
 
   /**
-   * 写入后重建缓存
+   * 写入后重建请求内缓存
    *
    * @return array
    */
   private function refreshCache()
   {
-    $this->cachedItems = $this->queryAll();
-    if (Runtime::isDiscuz() && function_exists("save_syscache")) {
-      \save_syscache($this->cacheKey(), $this->cachedItems);
-    }
-
-    return $this->cachedItems;
+    return $this->cachedItems = $this->queryAll();
   }
   /**
    * 构造即装配
@@ -144,6 +112,18 @@ class SettingModule extends AbilityBaseObject
     }
     return $value;
   }
+  /**
+   * 获取全部设置项
+   *
+   * 返回 settings 表内所有 `name => value`。包含敏感项，调用方必须自行做好权限控制。
+   *
+   * @return array name => value
+   */
+  public function all()
+  {
+    return $this->allItems();
+  }
+
   /**
    * 获取多个设置项
    *
