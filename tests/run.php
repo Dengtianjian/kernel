@@ -154,6 +154,13 @@ check($modernCall['result']['structuredContent'] == (object) ['text' => 'modern'
 check(json_decode($modernCall['result']['content'][0]['text'], true) === ['text' => 'modern'], 'tools/call text content');
 $modernFailure = $server->handle(JsonRpcMessage::fromArray(rpcRequest(34, 'tools/call', modernParams('tools/call', ['name' => 'failure']))));
 check($modernFailure['result']['isError'] === true && $modernFailure['result']['resultType'] === 'complete', 'Business failure remains MCP result');
+check($modernFailure['result']['structuredContent']->error['code'] === 'BUSINESS_ERROR', 'Business failure exposes machine-readable code');
+$legacyInit = $server->handle(JsonRpcMessage::fromArray(rpcRequest(40, 'initialize', ['protocolVersion' => '2025-11-25'])), 'legacy');
+check($legacyInit['result']['protocolVersion'] === '2025-11-25' && !isset($legacyInit['result']['resultType']), 'Legacy initialize result');
+$legacyList = $server->handle(JsonRpcMessage::fromArray(rpcRequest(41, 'tools/list', [])), 'legacy');
+check(count($legacyList['result']['tools']) === 3 && !isset($legacyList['result']['resultType']), 'Legacy tools/list result');
+$legacyCall = $server->handle(JsonRpcMessage::fromArray(rpcRequest(42, 'tools/call', ['name' => 'echo', 'arguments' => ['text' => 'legacy']])), 'legacy');
+check($legacyCall['result']['structuredContent'] == (object) ['text' => 'legacy'], 'Legacy tools/call result');
 expectProtocol(function () use ($server) {
   $server->handle(JsonRpcMessage::fromArray(rpcRequest(6, 'tools/call', modernParams('tools/call', ['name' => 'echo', 'arguments' => ['text' => '']]))));
 }, JsonRpcException::INVALID_PARAMS, 'Schema validation error');
@@ -256,7 +263,19 @@ $legacyInitialize = $transport->handle(makeRequest('POST', [
   'capabilities' => (object) [],
   'clientInfo' => ['name' => 'legacy', 'version' => '1.0.0'],
 ]))));
-check($legacyInitialize->statusCode() === 400 && responseData($legacyInitialize)['error']['code'] === JsonRpcException::HEADER_MISMATCH, 'Legacy initialize has no handshake path');
+$legacyInitializeData = responseData($legacyInitialize);
+check($legacyInitialize->statusCode() === 200 && $legacyInitializeData['result']['protocolVersion'] === '2025-06-18', 'Legacy initialize handshake');
+check(is_string(responseHeader($legacyInitialize, 'Mcp-Session-Id')), 'Legacy initialize issues session id');
+$legacyList = $transport->handle(makeRequest('POST', [
+  'Content-Type' => 'application/json', 'Accept' => 'application/json, text/event-stream',
+], JsonRpcMessage::encode(rpcRequest(55, 'tools/list', []))));
+check($legacyList->statusCode() === 200 && count(responseData($legacyList)['result']['tools']) === 3, 'Legacy tools/list over HTTP');
+$legacyStream = $transport->stream(makeRequest('GET', ['Accept' => 'text/event-stream']));
+check($legacyStream->statusCode() === 200 && responseHeader($legacyStream, 'Content-type') === 'text/event-stream', 'Legacy GET SSE is available');
+$modernStream = $transport->stream(makeRequest('GET', ['Accept' => 'text/event-stream', 'MCP-Protocol-Version' => Server::PROTOCOL_VERSION]));
+check($modernStream->statusCode() === 405 && responseHeader($modernStream, 'Allow') === 'POST', 'Modern GET remains unavailable');
+$legacyClose = $transport->close(makeRequest('DELETE', []));
+check($legacyClose->statusCode() === 204, 'Legacy DELETE closes statelessly');
 $missingCapabilities = makeRequest('POST', [
   'Content-Type' => 'application/json', 'Accept' => 'application/json, text/event-stream',
   'MCP-Protocol-Version' => Server::PROTOCOL_VERSION, 'Mcp-Method' => 'ping',
@@ -270,7 +289,10 @@ $clientResponse = makeRequest('POST', [
 $clientResponseResult = $transport->handle($clientResponse);
 check($clientResponseResult->statusCode() === 400 && responseData($clientResponseResult)['error']['code'] === JsonRpcException::INVALID_REQUEST, 'Client response is rejected');
 check($transport->handle(makeRequest('POST', ['Content-Type' => 'text/plain', 'Accept' => 'application/json, text/event-stream'], '{}'))->statusCode() === 415, 'Content-Type enforced');
-check($transport->handle(makeRequest('POST', ['Content-Type' => 'application/json', 'Accept' => 'application/json'], '{}'))->statusCode() === 406, 'Accept pair enforced');
+check($transport->handle(makeRequest('POST', [
+  'Content-Type' => 'application/json', 'Accept' => 'application/json',
+  'MCP-Protocol-Version' => Server::PROTOCOL_VERSION, 'Mcp-Method' => 'ping',
+], JsonRpcMessage::encode(rpcRequest(56, 'ping', modernParams('ping')))))->statusCode() === 406, 'Accept pair enforced');
 check($transport->handle(makeRequest('POST', [
   'Content-Type' => 'application/json', 'Accept' => 'application/json, text/event-stream',
   'MCP-Protocol-Version' => Server::PROTOCOL_VERSION, 'Mcp-Method' => 'ping',

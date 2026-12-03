@@ -38,17 +38,17 @@ use kernel\Foundation\Facade\Facade;
  * @method static void deleteToken(string $token) 吊销单个 token（软删除）
  * @method static void deleteExpiredTokens() 清理过期凭证（物理删除）
  * @method static void deleteTokensByUser(string|int $userId) 吊销某用户全部凭证
- * @method static static setToken(string|null $token) 写入本次请求的 token
+ * @method static AuthModule setToken(string|null $token) 写入本次请求的 token
  * @method static string|null token() 本次请求的 token
- * @method static static setTokenExpiresAt(int|null $expiresAt) 写入 token 绝对过期时间
+ * @method static AuthModule setTokenExpiresAt(int|null $expiresAt) 写入 token 绝对过期时间
  * @method static int|null tokenExpiresAt() token 绝对过期时间
- * @method static static setTokenData(array|object|null $tokenData) 写入本次命中的 token 记录
+ * @method static AuthModule setTokenData(array|object|null $tokenData) 写入本次命中的 token 记录
  * @method static array|object|null tokenData() 本次命中的 token 记录
- * @method static static setUser(mixed $user) 写入当前登录用户数据
+ * @method static AuthModule setUser(mixed $user) 写入当前登录用户数据
  * @method static mixed user(string|null $key = null, mixed $default = null) 当前登录用户数据；传 key 可按 / 或 . 路径读取指定值
- * @method static static setUserId(string|int|null $userId) 写入当前登录用户 ID
+ * @method static AuthModule setUserId(string|int|null $userId) 写入当前登录用户 ID
  * @method static string|int|null userId() 当前登录用户 ID
- * @method static static setLogged(bool $logged) 写入登录状态
+ * @method static AuthModule setLogged(bool $logged) 写入登录状态
  * @method static bool logged() 当前是否已登录
  *
  * @package kernel\Modules\Auth

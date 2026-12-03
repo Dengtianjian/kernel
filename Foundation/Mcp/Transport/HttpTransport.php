@@ -11,7 +11,8 @@ use kernel\Foundation\Mcp\Server;
 /**
  * MCP Streamable HTTP 传输
  *
- * 仅实现 2026-07-28 的无会话 POST；认证由调用方中间件完成，本类不读取 token。
+ * 支持 2026-07-28 无会话 POST，并兼容 2025-11-25 的 initialize / GET SSE / DELETE；
+ * 认证由调用方中间件完成，本类不读取 token。
  */
 class HttpTransport
 {
@@ -65,16 +66,16 @@ class HttpTransport
   }
 
   /**
-   * 处理新版无会话 POST 请求
+   * 处理 POST 请求
+   *
+   * 带 2026-07-28 版本声明时走新版无会话协议；其余请求按旧版 initialize 流程处理，
+   * 让同一端点同时兼容 Qoder 与 WorkBuddy 等旧客户端。
    *
    * @param Request $request 当前请求
    * @return Response
    */
   private function post(Request $request)
   {
-    if (!$this->accepts($request->header->get('Accept'), 'application/json') || !$this->accepts($request->header->get('Accept'), 'text/event-stream')) {
-      return $this->empty(406);
-    }
     if (!$this->accepts($request->header->get('Content-Type'), 'application/json')) {
       return $this->empty(415);
     }
@@ -85,9 +86,16 @@ class HttpTransport
       return $this->protocolError($exception);
     }
 
+    $legacy = $this->isLegacyRequest($request, $message);
+    if (!$legacy && (!$this->accepts($request->header->get('Accept'), 'application/json') || !$this->accepts($request->header->get('Accept'), 'text/event-stream'))) {
+      return $this->empty(406);
+    }
+
     try {
-      $this->validateModernRequest($request, $message);
-      $response = $this->server->handle($message);
+      if (!$legacy) {
+        $this->validateModernRequest($request, $message);
+      }
+      $response = $this->server->handle($message, $legacy ? 'legacy' : 'modern');
     } catch (JsonRpcException $exception) {
       return $this->protocolError($exception, $message->id());
     }
@@ -96,7 +104,108 @@ class HttpTransport
       return $this->empty(202);
     }
 
-    return $this->json($response);
+    $result = $this->json($response);
+    if ($legacy && $message->method() === 'initialize') {
+      $result->header('Mcp-Session-Id', bin2hex(random_bytes(16)));
+    }
+
+    return $result;
+  }
+
+  /**
+   * 处理旧版 GET SSE 探测
+   *
+   * 新版协议已移除 GET 流；旧客户端仍会先发起 GET。这里返回一个短 SSE 响应，
+   * 通过 retry 提示客户端不要频繁重连，实际工具调用仍走 POST。
+   *
+   * @param Request $request 当前请求
+   * @return Response
+   */
+  public function stream(Request $request)
+  {
+    try {
+      $this->validateOrigin($request->header->get('Origin'));
+      if ($this->requestUsesModernProtocol($request)) {
+        return $this->empty(405)->header('Allow', 'POST');
+      }
+
+      $body = "retry: 600000\n\n: discuz-mcp legacy stream\n\n";
+      return (new Response($body, 200))
+        ->header('Cache-Control', 'no-cache')
+        ->header('X-Accel-Buffering', 'no')
+        ->buffer('text/event-stream');
+    } catch (JsonRpcException $exception) {
+      return $this->protocolError($exception);
+    }
+  }
+
+  /**
+   * 处理旧版会话关闭
+   *
+   * @param Request $request 当前请求
+   * @return Response
+   */
+  public function close(Request $request)
+  {
+    try {
+      $this->validateOrigin($request->header->get('Origin'));
+      if ($this->requestUsesModernProtocol($request)) {
+        return $this->empty(405)->header('Allow', 'POST');
+      }
+
+      return $this->empty(204);
+    } catch (JsonRpcException $exception) {
+      return $this->protocolError($exception);
+    }
+  }
+
+  /**
+   * 判断请求是否使用新版无状态协议
+   *
+   * @param Request $request 当前请求
+   * @param JsonRpcMessage|null $message 已解析消息
+   * @return bool
+   */
+  private function isLegacyRequest(Request $request, JsonRpcMessage $message = null)
+  {
+    $version = $request->header->get('MCP-Protocol-Version');
+    if (is_string($version) && $version !== '') {
+      if ($version === Server::PROTOCOL_VERSION) {
+        return false;
+      }
+
+      return in_array($version, Server::LEGACY_PROTOCOL_VERSIONS, true);
+    }
+
+    $params = $message === null ? null : $message->params();
+    $metaVersion = is_array($params) && isset($params['_meta']['io.modelcontextprotocol/protocolVersion'])
+      ? $params['_meta']['io.modelcontextprotocol/protocolVersion']
+      : null;
+    if (is_string($metaVersion) && $metaVersion !== '') {
+      if ($metaVersion === Server::PROTOCOL_VERSION) {
+        return false;
+      }
+
+      return in_array($metaVersion, Server::LEGACY_PROTOCOL_VERSIONS, true);
+    }
+
+    return true;
+  }
+
+  /**
+   * 请求头是否声明新版协议
+   *
+   * @param Request $request 当前请求
+   * @return bool
+   */
+  private function requestUsesModernProtocol(Request $request)
+  {
+    $version = $request->header->get('MCP-Protocol-Version');
+    if (!is_string($version) || $version === '') {
+      return false;
+    }
+
+    return !in_array($version, Server::LEGACY_PROTOCOL_VERSIONS, true);
   }
 
   /**

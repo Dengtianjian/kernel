@@ -21,17 +21,25 @@ class ToolResult
    * @var string|null
    */
   private $errorMessage;
+  /**
+   * 业务错误码
+   *
+   * @var string|null
+   */
+  private $errorCode;
 
   /**
    * 构造结果
    *
    * @param array|null $structuredContent 成功结果
    * @param string|null $errorMessage 业务错误
+   * @param string|null $errorCode 业务错误码
    */
-  private function __construct($structuredContent, $errorMessage)
+  private function __construct($structuredContent, $errorMessage, $errorCode = null)
   {
     $this->structuredContent = $structuredContent;
     $this->errorMessage = $errorMessage;
+    $this->errorCode = $errorCode;
   }
 
   /**
@@ -49,11 +57,12 @@ class ToolResult
    * 构造业务失败结果
    *
    * @param string $message 可安全返回给客户端的错误说明
+   * @param string $code 机器可读的业务错误码
    * @return static
    */
-  public static function failure($message)
+  public static function failure($message, $code = 'BUSINESS_ERROR')
   {
-    return new self(null, $message);
+    return new self(null, $message, (string) $code);
   }
 
   /**
@@ -77,6 +86,12 @@ class ToolResult
       return [
         'isError' => true,
         'content' => [['type' => 'text', 'text' => $this->errorMessage]],
+        'structuredContent' => (object) [
+          'error' => [
+            'code' => (string) $this->errorCode,
+            'message' => (string) $this->errorMessage,
+          ],
+        ],
       ];
     }
 
