@@ -83,7 +83,7 @@ class Response
   /**
    * 构建响应
    *
-   * @param array|null $data 响应的数据
+   * @param mixed $data 响应的数据
    * @param integer $statusCode HTTP状态码
    * @param integer $code 响应码
    * @param string $message 响应信息
@@ -115,7 +115,7 @@ class Response
    * @param int $statusCode 状态码，如果传入该值，只有当响应状态码等于指定状态码时才会执行回调函数
    * @param string|int $errorCode 错误码，如果传入该值，只有当响应错误码等于指定错误码时才会执行回调函数
    * @param string|int $responseType 响应类型，可以传入success（成功），或者error（错误），也可传入1或者0，1代表成功，0代表失败，如果响应是成功的就会调用成功的回调函数，如果是错误的，就会调用错误的回调函数
-   * @return self
+   * @return string 返回 Response 类名
    */
   static function interaction(
     \Closure $callback,
