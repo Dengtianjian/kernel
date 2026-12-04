@@ -25,7 +25,7 @@ class ForumThreadModel extends DiscuzSystemModel
       $builder->where("tid", $tids);
     }
     if ($subjectKeywords) {
-      $builder->where("subject", "%" . $subjectKeywords . "%", "LIKE");
+      $builder->where("subject", "LIKE", "%" . $subjectKeywords . "%");
     }
     if ($authorIds) {
       $builder->where("authorid", $authorIds);

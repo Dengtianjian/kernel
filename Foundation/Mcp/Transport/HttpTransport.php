@@ -166,7 +166,7 @@ class HttpTransport
    * @param JsonRpcMessage|null $message 已解析消息
    * @return bool
    */
-  private function isLegacyRequest(Request $request, JsonRpcMessage $message = null)
+  private function isLegacyRequest(Request $request, ?JsonRpcMessage $message = null)
   {
     $version = $request->header->get('MCP-Protocol-Version');
     if (is_string($version) && $version !== '') {
