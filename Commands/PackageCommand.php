@@ -103,8 +103,7 @@ class PackageCommand
     "/Data",
     "/Storage",
     "/Secrets",
-    "404.html",
-    "composer.lock"
+    "404.html"
   ];
 
   /**
@@ -116,6 +115,7 @@ class PackageCommand
    */
   const APP_IGNORE = [
     "composer.json",
+    "composer.lock",
     "console"
   ];
 
